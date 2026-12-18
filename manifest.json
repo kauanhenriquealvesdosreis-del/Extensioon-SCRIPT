@@ -1,0 +1,31 @@
+{
+  "name": "Extensioon-SCRIPT",
+  "version": "1.0.0",
+  "description": "Registro de módulos carregados pelo loader Tampermonkey.",
+  "modules": [
+    {
+      "id": "logger",
+      "file": "modules/utils/logger.js",
+      "enabled": true,
+      "description": "Utilitário de log compartilhado (base para outros módulos)."
+    },
+    {
+      "id": "notify",
+      "file": "modules/example-notify.js",
+      "enabled": true,
+      "description": "Exemplo: mostra no console quando a página carrega."
+    },
+    {
+      "id": "style",
+      "file": "modules/example-style.js",
+      "enabled": false,
+      "description": "Exemplo: aplica um destaque visual leve (desativado por padrão)."
+    },
+    {
+      "id": "hotkey",
+      "file": "modules/example-hotkey.js",
+      "enabled": true,
+      "description": "Exemplo: atalho Alt+Shift+S para mostrar status dos módulos."
+    }
+  ]
+}
