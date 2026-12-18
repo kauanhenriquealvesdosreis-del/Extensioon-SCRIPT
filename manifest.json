@@ -1,13 +1,31 @@
 {
   "name": "Extensioon-SCRIPT",
-  "version": "1.5.2",
-  "description": "Registro de módulos carregados pelo loader Tampermonkey.",
+  "version": "1.7.0",
+  "description": "Registro de módulos carregados pelo loader Tampermonkey (per-site + runtime).",
   "modules": [
     {
       "id": "logger",
       "file": "modules/utils/logger.js",
       "enabled": true,
       "description": "Utilitário de log compartilhado (base para outros módulos)."
+    },
+    {
+      "id": "site-runtime",
+      "file": "modules/site-runtime.js",
+      "enabled": true,
+      "description": "Runtime avançado por site: otimiza/aprimora conteúdo (imagens, links, mídia, texto) com observers e API para enhancers por site."
+    },
+    {
+      "id": "browser-optimizer",
+      "file": "modules/browser-optimizer.js",
+      "enabled": true,
+      "description": "Otimizações brutas de navegador/DOM: content-visibility, contain, lazy mídia, hardening de links, hints de recursos, compactação e comandos predefinidos."
+    },
+    {
+      "id": "audio-enhancer",
+      "file": "modules/audio-enhancer.js",
+      "enabled": true,
+      "description": "Aprimoramento de áudio (Web Audio API): compressor, EQ, ganho e presets (clarity/voice/bass/boost/night) para video/audio."
     },
     {
       "id": "notify",
@@ -28,8 +46,29 @@
       "description": "Exemplo: atalho Alt+Shift+S para mostrar status dos módulos."
     },
     {
+      "id": "better-xcloud",
+      "file": "referenced/xbox/better-xcloud.user.js",
+      "enabled": true,
+      "match": [
+        "^https://www\\.xbox\\.com/.*/play",
+        "^https://www\\.xbox\\.com/.*/auth/msa",
+        "^https://play\\.xbox\\.com/"
+      ],
+      "description": "Better xCloud v6.7.13 (vendorizado) - melhorias completas para xCloud: stream, UI, controles, MKb, stats, etc."
+    },
+    {
+      "id": "google-enhance",
+      "file": "modules/sites/google/google-enhance.js",
+      "enabled": true,
+      "match": [
+        "^https://(www\\\\.)?google\\\\.[a-z.]+/",
+        "^https://(www\\\\.)?google\\\\.com/"
+      ],
+      "description": "Enhancer por site (Google): melhora leitura/mídia/links do conteúdo renderizado."
+    },
+    {
       "id": "xcloud-fixes",
-      "file": "modules/xcloud-fixes.js",
+      "file": "referenced/xbox/xcloud-fixes.js",
       "enabled": true,
       "match": [
         "^https://play\\.xbox\\.com/",
@@ -39,7 +78,7 @@
     },
     {
       "id": "xcloud-pointerlock-fix",
-      "file": "modules/xcloud-pointerlock-fix.js",
+      "file": "referenced/xbox/xcloud-pointerlock-fix.js",
       "enabled": true,
       "match": [
         "^https://play\\.xbox\\.com/",
@@ -49,7 +88,7 @@
     },
     {
       "id": "xbox-ai-bridge",
-      "file": "modules/xbox-ai-bridge.js",
+      "file": "referenced/xbox/xbox-ai-bridge.js",
       "enabled": true,
       "match": [
         "^https://(www\\.)?xbox\\.com/",

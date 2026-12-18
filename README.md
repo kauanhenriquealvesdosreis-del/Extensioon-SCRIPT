@@ -144,13 +144,31 @@ __EXTENSIOON_XBOX_AI_BRIDGE__.setConfig({
 Comandos suportados (JSON): `ping`, `status`, `getLogs`, `clearLogs`, `screenshot`, `askAi`.
 Por segurança, o módulo **não executa JS arbitrário** recebido remotamente.
 
-## Estrutura
+## Better xCloud (integrado)
+
+O Better xCloud v6.7.13 foi vendorizado no sistema como módulo (`referenced/xbox/better-xcloud.user.js`) e registrado no `manifest.json` para carregar nas páginas do xCloud/Xbox.
+
+- Fonte/upstream: https://github.com/redphx/better-xcloud (MIT)
+- Referência local: `referenced/better-xcloud.md`
+- O script mantém a UI/config própria do Better xCloud; o menu `K` do Extensioon-SCRIPT mostra diagnóstico/detecção.
+
+Limitação: o loader roda em `document-end` (o userscript original pede `document-start`), então alguns patches iniciais podem não pegar tão cedo. Se houver conflito com módulos locais, desative no `manifest.json`.
+
+## Estrutura (por site)
 
 ```text
 loader.user.js        # script leve para instalar no Tampermonkey
 main.js               # FONTE PRINCIPAL (menu K universal + localStorage + bootstrap)
 manifest.json         # registro dos módulos
-referenced/           # referências (perfis de site, notas xCloud)
+referenced/           # referências POR SITE (cada site tem pasta própria)
+  site-profiles.json  # perfis de detecção/menu por site
+  _template/          # modelo para novo site
+  xcloud/             # refs xCloud (better-xcloud.md, xcloud-notes.md)
+  google/             # refs Google
+  youtube/            # refs YouTube
+  github/             # refs GitHub
+  xbox/               # refs Xbox
+  generic/            # refs fallback
 src/
   main.js             # compat/legado (aponta para /main.js)
 modules/
@@ -158,7 +176,35 @@ modules/
   example-notify.js   # exemplo
   example-style.js    # exemplo (desativado)
   example-hotkey.js   # exemplo
+  site-runtime.js     # runtime avançado por site (otimiza/aprimora conteúdo)
+  browser-optimizer.js # otimizações brutas de navegador/DOM + comandos predefinidos
+  audio-enhancer.js   # aprimoramento de áudio (Web Audio API) para video/audio
+  sites/              # scripts POR SITE (uma pasta por site)
+    google/
+      google-enhance.js  # aprimoramento de conteúdo Google
+    xcloud/              # (reservado p/ scripts específicos do site)
+  (módulos Xbox/xCloud ficam em referenced/xbox/)
+referenced/xbox/
+  better-xcloud.user.js      # Better xCloud v6.7.13 (vendorizado, completo)
   xcloud-fixes.js            # correções/diagnóstico conservadores xCloud
   xcloud-pointerlock-fix.js  # mitigação de bug de pointer lock/trava de mouse (Alt+Shift+L)
   xbox-ai-bridge.js          # ponte Xbox/xCloud + IA + logs + screenshot + comandos
 ```
+
+### Runtime por site (otimização de conteúdo)
+- `modules/site-runtime.js` roda em todos os sites: otimiza imagens/links/mídia/texto (lazy/decoding/rel noopener/preload metadata/renderização) e observa DOM (SPA).
+- Módulos em `modules/sites/<site>/` registram enhancers no runtime (`registerEnhancer`).
+- Config por site fica no localStorage (`extensioon-script:site-runtime:<site>:*`).
+- Google: `modules/sites/google/google-enhance.js` aplica melhorias seguras de leitura/links/mídia no conteúdo renderizado.
+
+### Browser Optimizer + comandos predefinidos
+- `modules/browser-optimizer.js`: otimizações de navegador/DOM (content-visibility/contain, lazy/async, hardening de links, hints de recursos, compactação opcional).
+- Comandos no menu (campo `cmd`): `1` scan, `2` imagens, `3` links/mídia, `4` áudio ON, `5` ultra, `6` áudio boost, `7` status, `8` reset, `9` compact, `0` pause.
+- Combinadores: `+` sequencia, `*` agressivo/all, `$` executa. Exemplo: `1+3*+5$`.
+- API: `window.__EXTENSIOON_BROWSER_OPTIMIZER__` (`runCommand`, `setConfig`, `scan`, `getStatus`).
+
+### Audio Enhancer
+- `modules/audio-enhancer.js`: aprimoramento de áudio via Web Audio API (compressor + EQ low/high + ganho).
+- Presets: `off`, `clarity`, `voice`, `bass`, `boost`, `night`.
+- API: `window.__EXTENSIOON_AUDIO_ENHANCER__` (`enable`, `disable`, `setPreset`, `setConfig`, `getStatus`).
+- Nota: em mídia cross-origin sem CORS o navegador pode bloquear o roteamento Web Audio; o módulo falha de forma segura (não quebra o player).

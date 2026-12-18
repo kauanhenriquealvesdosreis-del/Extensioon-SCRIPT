@@ -21,7 +21,14 @@
 - API: `window.__EXTENSIOON_XCLOUD_POINTERLOCK_FIX__` (`getStatus()`, `release()`, `pause()`, `resume()`, `setConfig()`).
 - Objetivo: reduzir travamento/crash causado por storm de pointer lock. Não altera o player interno do xCloud.
 
+## Better xCloud (integrado no sistema)
+- Script completo vendorizado em `referenced/xbox/better-xcloud.user.js` (v6.7.13, MIT, redphx/better-xcloud).
+- Carregado pelo manifest no match de xCloud/Xbox (`www.xbox.com/*/play*`, auth, `play.xbox.com`).
+- O menu K mostra detecção/status do Better xCloud (`BX_FLAGS`/`BX_EXPOSED`/`BxLogger`).
+
 ## Limitações (NÃO OBSERVADO/sem garantia)
 - Captura de screenshot do stream pode falhar se o frame estiver protegido/tainted (DRM/CORS).
 - Erros 401 de telemetria da Microsoft são externos; o módulo não bloqueia endpoints internos do Xbox.
 - Não há correção invasiva no player xCloud (risco de quebrar streaming). Correções são conservadoras.
+- Better xCloud original pede `document-start`; o loader atual injeta em `document-end` (pode perder patches iniciais). NÃO VERIFICADO em runtime.
+- Possível conflito entre `xcloud-pointerlock-fix` local e comportamentos do Better xCloud: se ocorrer, desativar um no `manifest.json`.

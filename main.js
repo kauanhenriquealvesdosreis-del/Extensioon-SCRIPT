@@ -55,7 +55,7 @@
         window[id] = { value: argValue, resolve, reject, done: false };
         const s = document.createElement('script');
         if (nonce) s.setAttribute('nonce', nonce);
-        s.textContent = `(async()=>{const __id=${JSON.stringify(id)};const __b=window[__id];if(!__b)return;try{var ${argName}=__b.value;\n${code}\n;if(window[__id]&&!__b.done){__b.done=true;__b.resolve(undefined);}}catch(e){if(window[__id]&&!__b.done){__b.done=true;__b.reject(e);}}finally{try{delete window[__id];}catch(_){} }})();`;
+        s.textContent = `(async()=>{const __id=${JSON.stringify(id)};const __b=window[__id];if(!__b)return;try{const __r=await (async function(${argName}){\n${code}\n})(__b.value); if(window[__id]&&!__b.done){__b.done=true;__b.resolve(__r);}}catch(e){if(window[__id]&&!__b.done){__b.done=true;__b.reject(e);}}finally{try{delete window[__id];}catch(_){} }})();`;
         s.onerror = () => {
           try {
             const b = window[id];
@@ -114,6 +114,7 @@
 
   // -------------------------
   // Perfis por site (menu universal/adaptável)
+  // Cada site tem pasta própria em referenced/<site>/ e scripts em modules/sites/<site>/
   // -------------------------
   const SITE_PROFILES = [
     {
@@ -122,6 +123,8 @@
       label: 'Xbox Cloud Gaming',
       menuTitle: 'Extensioon-SCRIPT • xCloud',
       accent: '#107c10',
+      folder: 'referenced/xcloud',
+      scriptsFolder: 'modules/sites/xcloud',
     },
     {
       id: 'xbox',
@@ -129,6 +132,8 @@
       label: 'Xbox',
       menuTitle: 'Extensioon-SCRIPT • Xbox',
       accent: '#107c10',
+      folder: 'referenced/xbox',
+      scriptsFolder: 'modules/sites/xbox',
     },
     {
       id: 'youtube',
@@ -136,6 +141,17 @@
       label: 'YouTube',
       menuTitle: 'Extensioon-SCRIPT • YouTube',
       accent: '#ff0033',
+      folder: 'referenced/youtube',
+      scriptsFolder: 'modules/sites/youtube',
+    },
+    {
+      id: 'google',
+      match: ['^https://(www\\.)?google\\.[a-z.]+/', '^https://(www\\.)?google\\.com/'],
+      label: 'Google',
+      menuTitle: 'Extensioon-SCRIPT • Google',
+      accent: '#4285f4',
+      folder: 'referenced/google',
+      scriptsFolder: 'modules/sites/google',
     },
     {
       id: 'github',
@@ -143,6 +159,8 @@
       label: 'GitHub',
       menuTitle: 'Extensioon-SCRIPT • GitHub',
       accent: '#2f81f7',
+      folder: 'referenced/github',
+      scriptsFolder: 'modules/sites/github',
     },
     {
       id: 'default',
@@ -150,6 +168,8 @@
       label: 'Site',
       menuTitle: 'Extensioon-SCRIPT',
       accent: '#7c3aed',
+      folder: 'referenced/generic',
+      scriptsFolder: 'modules/sites/generic',
     },
   ];
 
@@ -168,7 +188,7 @@
   // -------------------------
   const APP = {
     name: 'Extensioon-SCRIPT',
-    version: '1.5.2',
+    version: '1.7.0',
     root,
     manifest: null,
     results: [],
@@ -232,23 +252,14 @@
       .muted { color:#9aa0a6; margin-top:8px; }
       .close { background:transparent; border:none; color:#bbb; font-size:14px; padding:2px 6px; cursor:pointer; }
       .close:hover { color:#fff; background:#2a2a2a; border-radius:4px; }
+      .cmdrow{display:flex;gap:6px;margin-top:8px;}
+      .cmd{flex:1;min-width:0;background:#141414;color:#f2f2f2;border:1px solid #444;border-radius:6px;padding:6px 8px;font:inherit;}
+      .cmd:focus{outline:1px solid ${p.accent};border-color:${p.accent};}
+      .cmdhint{color:#9aa0a6;margin-top:6px;font-size:11px;line-height:1.35;}
     `;
 
     const wrap = document.createElement('div');
-    wrap.innerHTML = `
-      <button class="fab" id="ex-fab" title="Abrir menu (K)">K</button>
-      <div class="panel" id="extensioon-main-menu">
-        <div class="header">
-          <span class="title"><span class="dot"></span><span id="ex-title-text">${p.menuTitle}</span></span>
-          <button class="close" id="ex-close" title="Fechar (K/ESC)">x</button>
-        </div>
-        <div class="body">
-          <div class="status" id="ex-status"></div>
-          <div class="actions" id="ex-actions"></div>
-          <div class="muted">Tecla <b>K</b> ou botão K abre/fecha. F5 recarrega do GitHub.</div>
-        </div>
-      </div>
-    `;
+    wrap.innerHTML = `<button class="fab" id="ex-fab" title="Abrir menu (K)">K</button><div class="panel" id="extensioon-main-menu"><div class="header"><span class="title"><span class="dot"></span><span id="ex-title-text">${p.menuTitle}</span></span><button class="close" id="ex-close" title="Fechar (K/ESC)">x</button></div><div class="body"><div class="status" id="ex-status"></div><div class="actions" id="ex-actions"></div><div class="cmdrow"><input class="cmd" id="ex-cmd" type="text" placeholder="cmd: 1+3*+5$" spellcheck="false" autocomplete="off"/><button class="action" id="ex-cmd-run">Run</button></div><div class="cmdhint">Cmds: 1 scan 2 img 3 link/media 4 audio 5 ultra 6 boost 7 status 8 reset 9 compact 0 pause | + seq, * agressivo, $ exec</div><div class="muted">Tecla <b>K</b> abre/fecha. F5 recarrega.</div></div></div>`;
 
     shadow.appendChild(style);
     shadow.appendChild(wrap);
@@ -256,7 +267,72 @@
 
     menuEl('ex-close').onclick = () => hideMenu();
     menuEl('ex-fab').onclick = () => toggleMenu();
+    const runCmd = () => {
+      const input = menuEl('ex-cmd');
+      const cmd = input ? input.value : '';
+      const out = runPredefinedCommand(cmd);
+      renderMenuStatus(typeof out === 'string' ? out : JSON.stringify(out, null, 2));
+    };
+    const cmdBtn = menuEl('ex-cmd-run');
+    if (cmdBtn) cmdBtn.onclick = runCmd;
+    const cmdIn = menuEl('ex-cmd');
+    if (cmdIn) cmdIn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runCmd(); }
+      e.stopPropagation();
+    });
     renderMenuActions();
+  }
+
+  function runPredefinedCommand(raw) {
+    const cmd = String(raw || '').trim();
+    if (!cmd) return 'Comando vazio. Ex: 1+3*+5$';
+    const bo = window.__EXTENSIOON_BROWSER_OPTIMIZER__;
+    if (bo && bo.runCommand) return bo.runCommand(cmd);
+    // fallback mínimo se módulo não carregou
+    const normalized = cmd.replace(/\$/g, '').trim();
+    const tokens = normalized.split(/[+\s,;]+/).filter(Boolean);
+    const out = [];
+    for (const t of tokens) {
+      if (t === '1' || t === 'scan') { window.__EXTENSIOON_SITE_RUNTIME__?.scan?.(document); out.push('scan ok'); }
+      else if (t === '4' || t === 'audio') { window.__EXTENSIOON_AUDIO_ENHANCER__?.enable?.(); out.push('audio ok'); }
+      else if (t === '7' || t === 'status') { out.push('status ok'); }
+      else out.push(`cmd ${t} sem handler`);
+    }
+    return { ok: true, fallback: true, input: cmd, results: out };
+  }
+
+  function runBrowserOptimizer() {
+    const bo = window.__EXTENSIOON_BROWSER_OPTIMIZER__;
+    if (!bo) return renderMenuStatus('browser-optimizer não carregado.');
+    const r = bo.runCommand ? bo.runCommand('1+2+3$') : bo.scan && bo.scan(document);
+    renderMenuStatus(typeof r === 'string' ? r : JSON.stringify(r, null, 2));
+  }
+
+  function runUltraOptimizer() {
+    const bo = window.__EXTENSIOON_BROWSER_OPTIMIZER__;
+    if (!bo) return renderMenuStatus('browser-optimizer não carregado.');
+    const r = bo.runCommand ? bo.runCommand('1+3*+5$') : (bo.ultra && bo.ultra(true));
+    renderMenuStatus(typeof r === 'string' ? r : JSON.stringify(r, null, 2));
+  }
+
+  function toggleAudioEnhancer() {
+    const a = window.__EXTENSIOON_AUDIO_ENHANCER__;
+    if (!a) return renderMenuStatus('audio-enhancer não carregado.');
+    const s = a.getStatus ? a.getStatus() : {};
+    const r = s.enabled ? a.disable() : a.enable();
+    renderMenuStatus(JSON.stringify(r || a.getStatus(), null, 2));
+  }
+
+  function cycleAudioPreset() {
+    const a = window.__EXTENSIOON_AUDIO_ENHANCER__;
+    if (!a || !a.getStatus) return renderMenuStatus('audio-enhancer não carregado.');
+    const presets = (a.presets && a.presets()) || ['off','clarity','voice','bass','boost','night'];
+    const cur = a.getStatus().preset || 'clarity';
+    const idx = Math.max(0, presets.indexOf(cur));
+    const next = presets[(idx + 1) % presets.length];
+    a.enable && a.enable();
+    const r = a.setPreset ? a.setPreset(next) : { preset: next };
+    renderMenuStatus(JSON.stringify(r, null, 2));
   }
 
   function getSiteActions() {
@@ -266,6 +342,11 @@
       { id: 'status', label: 'Atualizar status', onClick: () => renderMenuStatus() },
       { id: 'copy', label: 'Copiar logs', onClick: copyLogs },
       { id: 'storage', label: 'Ver storage', onClick: showStorage },
+      { id: 'runtime', label: 'Runtime site', onClick: showRuntimeDiag },
+      { id: 'optimize', label: 'Otimizar', onClick: runBrowserOptimizer },
+      { id: 'ultra', label: 'Ultra *', onClick: runUltraOptimizer },
+      { id: 'audio', label: 'Áudio ON/OFF', onClick: toggleAudioEnhancer },
+      { id: 'audio-preset', label: 'Preset áudio', onClick: cycleAudioPreset },
     ];
 
     if (p.id === 'xcloud' || p.id === 'xbox') {
@@ -273,8 +354,11 @@
       base.splice(3, 0, { id: 'xbox-panel', label: 'Painel Xbox', onClick: openXboxPanel });
       base.push({ id: 'release-mouse', label: 'Soltar mouse', onClick: releaseMouseLock });
       base.push({ id: 'xcloud-diag', label: 'Diag xCloud', onClick: showXcloudDiag });
+      base.push({ id: 'better-xcloud', label: 'Better xCloud', onClick: showBetterXcloudInfo });
     } else if (p.id === 'youtube') {
       base.splice(2, 0, { id: 'video', label: 'Info vídeo', onClick: showVideoInfo });
+    } else if (p.id === 'google') {
+      base.splice(2, 0, { id: 'google-optimize', label: 'Otimizar página', onClick: runGoogleOptimize });
     } else {
       base.splice(2, 0, { id: 'screenshot', label: 'Screenshot', onClick: takeScreenshot });
     }
@@ -359,6 +443,32 @@
     renderMenuStatus('Solicitado exitPointerLock (módulo pointerlock-fix não ativo).');
   }
 
+  function getBetterXcloudInfo() {
+    const flags = window.BX_FLAGS || null;
+    const exposed = window.BX_EXPOSED || null;
+    const streamSettings = window.BX_STREAM_SETTINGS || null;
+    const ver = (flags && (flags.Version || flags.version)) || null;
+    const meta = (APP.manifest && Array.isArray(APP.manifest.modules))
+      ? APP.manifest.modules.find((m) => m && m.id === 'better-xcloud')
+      : null;
+    return {
+      detected: !!(flags || exposed || streamSettings || window.BxLogger),
+      version: ver || (meta ? '6.7.13 (vendorizado)' : null),
+      globals: {
+        BX_FLAGS: !!flags,
+        BX_EXPOSED: !!exposed,
+        BX_STREAM_SETTINGS: !!streamSettings,
+        BxLogger: !!window.BxLogger,
+      },
+      manifestEnabled: !!(meta && meta.enabled),
+      note: 'Better xCloud é carregado como módulo vendorizado; UI/config própria dele aparece no xCloud quando ativo.',
+    };
+  }
+
+  function showBetterXcloudInfo() {
+    renderMenuStatus(JSON.stringify(getBetterXcloudInfo(), null, 2));
+  }
+
   function showXcloudDiag() {
     const fixes = window.__EXTENSIOON_XCLOUD_FIXES__;
     const xbox = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
@@ -366,6 +476,7 @@
     const diag = {
       profile: APP.profile && APP.profile.id,
       href: location.href,
+      betterXcloud: getBetterXcloudInfo(),
       pointerLock: pointerLock && pointerLock.getStatus ? pointerLock.getStatus() : null,
       xcloudFixes: fixes && fixes.getStatus ? fixes.getStatus() : null,
       xboxBridge: xbox && xbox.getStatus ? xbox.getStatus() : null,
@@ -389,12 +500,44 @@
     renderMenuStatus(`localStorage (namespace ${STORAGE_PREFIX}*)\nkeys: ${keys.length}\n` + JSON.stringify(preview, null, 2));
   }
 
+  function showRuntimeDiag() {
+    const rt = window.__EXTENSIOON_SITE_RUNTIME__;
+    const info = {
+      profile: APP.profile,
+      runtime: rt && rt.getStatus ? rt.getStatus() : { detected: false },
+      googleEnhance: window.__EXTENSIOON_GOOGLE_ENHANCE__ && window.__EXTENSIOON_GOOGLE_ENHANCE__.getStatus ? window.__EXTENSIOON_GOOGLE_ENHANCE__.getStatus() : null,
+      siteFolders: {
+        referenced: (APP.profile && APP.profile.folder) || null,
+        scripts: (APP.profile && APP.profile.scriptsFolder) || null,
+      },
+    };
+    renderMenuStatus(JSON.stringify(info, null, 2));
+  }
+
+  function runGoogleOptimize() {
+    const rt = window.__EXTENSIOON_SITE_RUNTIME__;
+    const g = window.__EXTENSIOON_GOOGLE_ENHANCE__;
+    if (rt && rt.scan) rt.scan(document);
+    if (g && g.run) g.run();
+    renderMenuStatus('Otimização Google executada.\n' + JSON.stringify({
+      runtime: rt && rt.getStatus ? rt.getStatus().enhanced : null,
+      google: g && g.getStatus ? g.getStatus() : null,
+    }, null, 2));
+  }
+
   function getMenuSummary() {
     const loaded = APP.results.filter((r) => r.status === 'loaded').map((r) => r.id);
     const failed = APP.results.filter((r) => r.status === 'error').map((r) => r.id);
     const skipped = APP.results.filter((r) => r.status && r.status.startsWith('skipped')).map((r) => r.id);
     const xbox = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
     const xboxStatus = xbox && xbox.getStatus ? xbox.getStatus() : null;
+    const bxc = getBetterXcloudInfo();
+    const rt = window.__EXTENSIOON_SITE_RUNTIME__;
+    const rtStatus = rt && rt.getStatus ? rt.getStatus() : null;
+    const bo = window.__EXTENSIOON_BROWSER_OPTIMIZER__;
+    const boStatus = bo && bo.getStatus ? bo.getStatus() : null;
+    const au = window.__EXTENSIOON_AUDIO_ENHANCER__;
+    const auStatus = au && au.getStatus ? au.getStatus() : null;
     return {
       version: APP.version,
       profile: APP.profile && APP.profile.id,
@@ -403,6 +546,10 @@
       skipped,
       href: location.host,
       xbox: xboxStatus ? { logs: xboxStatus.logs, polling: xboxStatus.polling, ai: xboxStatus.aiEndpointSet } : null,
+      betterXcloud: bxc.detected ? (bxc.version || 'detectado') : (bxc.manifestEnabled ? 'carregado (aguardando globals)' : 'off'),
+      runtime: rtStatus ? { enabled: rtStatus.enabled, enhanced: rtStatus.enhanced } : null,
+      optimizer: boStatus ? { enabled: boStatus.enabled, ultra: boStatus.ultra, stats: boStatus.stats } : null,
+      audio: auStatus ? { enabled: auStatus.enabled, preset: auStatus.preset, attached: auStatus.attached, ctx: auStatus.contextState } : null,
     };
   }
 
@@ -420,6 +567,10 @@
       `ignorados: ${s.skipped.join(', ') || '-'}`,
     ];
     if (s.xbox) lines.push(`xbox: logs=${s.xbox.logs} poll=${s.xbox.polling} ai=${s.xbox.ai ? 'set' : 'off'}`);
+    if (s.profile === 'xcloud' || s.profile === 'xbox') lines.push(`better-xcloud: ${s.betterXcloud}`);
+    if (s.runtime) lines.push(`runtime: ${s.runtime.enabled ? 'on' : 'off'} imgs=${s.runtime.enhanced.images} links=${s.runtime.enhanced.links} media=${s.runtime.enhanced.media}`);
+    if (s.optimizer) lines.push(`optimizer: ${s.optimizer.enabled ? 'on' : 'off'} ultra=${s.optimizer.ultra ? 'on' : 'off'} imgs=${s.optimizer.stats.images} links=${s.optimizer.stats.links} media=${s.optimizer.stats.media} comp=${s.optimizer.stats.compacted}`);
+    if (s.audio) lines.push(`audio: ${s.audio.enabled ? 'on' : 'off'} preset=${s.audio.preset} attached=${s.audio.attached} ctx=${s.audio.ctx}`);
     if (extra) lines.push('', String(extra));
     el.textContent = lines.join('\n');
   }

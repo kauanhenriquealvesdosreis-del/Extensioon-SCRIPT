@@ -22,7 +22,7 @@
         window[id] = { value: argValue, resolve, reject, done: false };
         const s = document.createElement('script');
         if (nonce) s.setAttribute('nonce', nonce);
-        s.textContent = `(async()=>{const __id=${JSON.stringify(id)};const __b=window[__id];if(!__b)return;try{var ${argName}=__b.value;\n${code}\n;if(window[__id]&&!__b.done){__b.done=true;__b.resolve(undefined);}}catch(e){if(window[__id]&&!__b.done){__b.done=true;__b.reject(e);}}finally{try{delete window[__id];}catch(_){} }})();`;
+        s.textContent = `(async()=>{const __id=${JSON.stringify(id)};const __b=window[__id];if(!__b)return;try{const __r=await (async function(${argName}){\n${code}\n})(__b.value); if(window[__id]&&!__b.done){__b.done=true;__b.resolve(__r);}}catch(e){if(window[__id]&&!__b.done){__b.done=true;__b.reject(e);}}finally{try{delete window[__id];}catch(_){} }})();`;
         s.onerror = () => { try { const b = window[id]; if (b && !b.done) { b.done = true; b.reject(new Error('Falha ao injetar script (CSP nonce bloqueado?)')); } delete window[id]; } catch (_) {} };
         (document.head || document.documentElement).appendChild(s);
         s.remove();

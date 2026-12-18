@@ -2,31 +2,71 @@
   "profiles": [
     {
       "id": "xcloud",
-      "match": ["^https://play\\.xbox\\.com/", "^https://www\\.xbox\\.com/play"],
+      "match": [
+        "^https://play\\\\.xbox\\\\.com/",
+        "^https://www\\\\.xbox\\\\.com/play"
+      ],
       "label": "Xbox Cloud Gaming",
       "menuTitle": "Extensioon-SCRIPT • xCloud",
-      "accent": "#107c10"
+      "accent": "#107c10",
+      "folder": "referenced/xcloud",
+      "scriptsFolder": "modules/sites/xcloud"
     },
     {
       "id": "xbox",
-      "match": ["^https://(www\\.)?xbox\\.com/"],
+      "match": [
+        "^https://(www\\\\.)?xbox\\\\.com/"
+      ],
       "label": "Xbox",
       "menuTitle": "Extensioon-SCRIPT • Xbox",
-      "accent": "#107c10"
+      "accent": "#107c10",
+      "folder": "referenced/xbox",
+      "scriptsFolder": "modules/sites/xbox"
     },
     {
       "id": "youtube",
-      "match": ["^https://(www\\.)?youtube\\.com/"],
+      "match": [
+        "^https://(www\\\\.)?youtube\\\\.com/"
+      ],
       "label": "YouTube",
       "menuTitle": "Extensioon-SCRIPT • YouTube",
-      "accent": "#ff0033"
+      "accent": "#ff0033",
+      "folder": "referenced/youtube",
+      "scriptsFolder": "modules/sites/youtube"
+    },
+    {
+      "id": "google",
+      "match": [
+        "^https://(www\\\\.)?google\\\\.[a-z.]+/",
+        "^https://(www\\\\.)?google\\\\.com/"
+      ],
+      "label": "Google",
+      "menuTitle": "Extensioon-SCRIPT • Google",
+      "accent": "#4285f4",
+      "folder": "referenced/google",
+      "scriptsFolder": "modules/sites/google"
+    },
+    {
+      "id": "github",
+      "match": [
+        "^https://(www\\\\.)?github\\\\.com/"
+      ],
+      "label": "GitHub",
+      "menuTitle": "Extensioon-SCRIPT • GitHub",
+      "accent": "#2f81f7",
+      "folder": "referenced/github",
+      "scriptsFolder": "modules/sites/github"
     },
     {
       "id": "default",
-      "match": [".*"],
+      "match": [
+        ".*"
+      ],
       "label": "Generic",
       "menuTitle": "Extensioon-SCRIPT",
-      "accent": "#7c3aed"
+      "accent": "#7c3aed",
+      "folder": "referenced/generic",
+      "scriptsFolder": "modules/sites/generic"
     }
   ]
 }

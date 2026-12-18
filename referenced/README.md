@@ -1,8 +1,17 @@
 # Referenced
 
-Pasta de referências usadas pelo projeto.
+Pasta de referencias por site.
 
-- `site-profiles.json`: perfis por site (detecção + ações do menu).
-- `xcloud-notes.md`: notas de bugs/problemas observados no xCloud e correções aplicadas pelo módulo.
+## Estrutura
+- `site-profiles.json`: perfis/deteccao por site (menu/adaptacao).
+- `_template/`: modelo para novo site.
+- `xcloud/`: referencias do Xbox Cloud Gaming (Better xCloud, notas).
+- `google/`: referencias para paginas Google.
+- `youtube/`: referencias YouTube.
+- `github/`: referencias GitHub.
+- `xbox/`: referencias Xbox.
+- `generic/`: referencias para sites sem perfil dedicado.
 
-Observação: esta pasta é referência/documentação de apoio; a fonte principal de execução continua sendo `main.js` na raiz.
+## Regra
+Cada site deve ter sua propria pasta em `referenced/<site>/` para notas, seletores, limites e referencias.
+Scripts por site ficam em `modules/sites/<site>/`.
