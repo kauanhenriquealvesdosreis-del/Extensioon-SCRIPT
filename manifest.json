@@ -1,6 +1,6 @@
 {
   "name": "Extensioon-SCRIPT",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Registro de módulos carregados pelo loader Tampermonkey.",
   "modules": [
     {

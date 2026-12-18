@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Extensioon-SCRIPT Loader
 // @namespace    https://github.com/kauanhenriquealvesdosreis-del/Extensioon-SCRIPT
-// @version      1.4.0
+// @version      1.5.0
 // @description  Loader leve: puxa e executa os módulos do repo GitHub.
 // @author       kauanhenriquealvesdosreis-del
 // @match        *://*/*
@@ -46,17 +46,51 @@
     return request(url).then((r) => r.text);
   }
 
-  get(ENTRY)
-    .then((code) => {
-      new Function('LOADER', code)({
-        get,
-        request,
-        repo: REPO,
-        branch: BRANCH,
-        root: `https://raw.githubusercontent.com/${REPO}/${BRANCH}`,
-        log: (...a) => console.log('[Extensioon-SCRIPT]', ...a),
-        error: (...a) => console.error('[Extensioon-SCRIPT]', ...a),
+  function getNonce() {
+    try {
+      const s = document.querySelector('script[nonce]');
+      return (s && (s.nonce || s.getAttribute('nonce'))) || '';
+    } catch { return ''; }
+  }
+
+  function runCode(argName, argValue, code) {
+    try {
+      const fn = new Function(argName, code);
+      return Promise.resolve(fn(argValue));
+    } catch (e) {
+      const msg = String((e && e.message) || e || '');
+      if (!/Content Security Policy|unsafe-eval|EvalError/i.test(msg)) throw e;
+      // Fallback CSP (ex.: xCloud): injeta <script nonce="..."> com o nonce da página.
+      return new Promise((resolve, reject) => {
+        const id = '__EXTS_' + Math.random().toString(36).slice(2) + Date.now();
+        const nonce = getNonce();
+        window[id] = { value: argValue, resolve, reject, done: false };
+        const s = document.createElement('script');
+        if (nonce) s.setAttribute('nonce', nonce);
+        s.textContent = `(async()=>{const __b=window[${JSON.stringify(id)}];try{const ${argName}=__b.value;const __r=await (async()=>{\n${code}\n})();__b.done=true;__b.resolve(__r);}catch(e){__b.done=true;__b.reject(e);}finally{delete window[${JSON.stringify(id)}];}})();`;
+        s.onerror = () => {
+          if (window[id] && !window[id].done) {
+            window[id].reject(new Error('Falha ao injetar script (CSP nonce bloqueado?)'));
+            delete window[id];
+          }
+        };
+        (document.head || document.documentElement).appendChild(s);
+        s.remove();
       });
-    })
+    }
+  }
+
+  const LOADER = {
+    get,
+    request,
+    repo: REPO,
+    branch: BRANCH,
+    root: `https://raw.githubusercontent.com/${REPO}/${BRANCH}`,
+    log: (...a) => console.log('[Extensioon-SCRIPT]', ...a),
+    error: (...a) => console.error('[Extensioon-SCRIPT]', ...a),
+  };
+
+  get(ENTRY)
+    .then((code) => runCode('LOADER', LOADER, code))
     .catch((e) => console.error('[Extensioon-SCRIPT] erro ao carregar:', e.message || e));
 })();
