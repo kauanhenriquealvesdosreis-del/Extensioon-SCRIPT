@@ -167,7 +167,7 @@
   // -------------------------
   const APP = {
     name: 'Extensioon-SCRIPT',
-    version: '1.5.0',
+    version: '1.5.1',
     root,
     manifest: null,
     results: [],
@@ -178,62 +178,83 @@
   };
 
   // -------------------------
-  // Menu (tecla K) - adaptável ao site
+  // Menu (tecla K) - adaptável ao site (Shadow DOM para isolar CSS do xCloud)
   // -------------------------
+  function getMenuHost() { return document.getElementById('extensioon-menu-host'); }
+  function getMenuRoot() { const h = getMenuHost(); return h && h.shadowRoot ? h.shadowRoot : null; }
+  function menuEl(id) { const r = getMenuRoot(); return r ? r.getElementById(id) : null; }
+
   function ensureMenu() {
-    if (document.getElementById('extensioon-main-menu')) return;
+    if (getMenuHost()) return;
     const p = APP.profile || detectProfile();
 
+    const host = document.createElement('div');
+    host.id = 'extensioon-menu-host';
+    host.style.cssText = 'position:fixed;top:0;right:0;z-index:2147483647;pointer-events:none;';
+    const shadow = host.attachShadow({ mode: 'open' });
+
     const style = document.createElement('style');
-    style.id = 'extensioon-main-menu-style';
     style.textContent = `
-      #extensioon-main-menu {
-        position: fixed; top: 16px; right: 16px; z-index: 2147483647;
-        width: 360px; max-width: calc(100vw - 32px);
+      :host { all: initial; }
+      * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+      .fab {
+        position: fixed; top: 12px; right: 12px; z-index: 2147483647;
+        width: 38px; height: 38px; border-radius: 10px;
+        border: 1px solid ${p.accent}; background: rgba(17,17,20,.92); color: #fff;
+        cursor: pointer; pointer-events: auto; font-size: 14px; font-weight: 700;
+        box-shadow: 0 6px 18px rgba(0,0,0,.35);
+      }
+      .fab:hover { background: #1f1f1f; }
+      .panel {
+        position: fixed; top: 58px; right: 12px; z-index: 2147483647;
+        width: 360px; max-width: calc(100vw - 24px);
         background: rgba(17,17,20,.96); color: #f3f3f3;
         border: 1px solid ${p.accent}; border-radius: 10px;
         box-shadow: 0 10px 30px rgba(0,0,0,.45);
-        font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
-        display: none; backdrop-filter: blur(4px);
+        font-size: 12px; line-height: 1.4; display: none; pointer-events: auto;
+        backdrop-filter: blur(4px);
       }
-      #extensioon-main-menu * { box-sizing: border-box; }
-      #extensioon-main-menu .ex-header {
+      .header {
         display:flex; align-items:center; justify-content:space-between;
-        padding:10px 12px; border-bottom:1px solid #2f2f2f;
-        font-weight:700; color:#fff;
+        padding:10px 12px; border-bottom:1px solid #2f2f2f; font-weight:700; color:#fff;
       }
-      #extensioon-main-menu .ex-title { display:flex; gap:8px; align-items:center; }
-      #extensioon-main-menu .ex-dot { width:8px; height:8px; border-radius:50%; background:${p.accent}; display:inline-block; }
-      #extensioon-main-menu .ex-body { padding:10px 12px; }
-      #extensioon-main-menu .ex-status { white-space:pre-wrap; color:#d8d8d8; margin-bottom:10px; max-height:220px; overflow:auto; }
-      #extensioon-main-menu .ex-actions { display:flex; flex-wrap:wrap; gap:6px; }
-      #extensioon-main-menu button {
+      .title { display:flex; gap:8px; align-items:center; }
+      .dot { width:8px; height:8px; border-radius:50%; background:${p.accent}; display:inline-block; }
+      .body { padding:10px 12px; }
+      .status { white-space:pre-wrap; color:#d8d8d8; margin-bottom:10px; max-height:220px; overflow:auto; }
+      .actions { display:flex; flex-wrap:wrap; gap:6px; }
+      button.action {
         background:#232323; color:#f2f2f2; border:1px solid #444; border-radius:6px;
         padding:6px 8px; cursor:pointer; font: inherit;
       }
-      #extensioon-main-menu button:hover { background:#2d2d2d; border-color:${p.accent}; }
-      #extensioon-main-menu .ex-muted { color:#9aa0a6; margin-top:8px; }
-      #extensioon-main-menu .ex-close { background:transparent; border:none; color:#bbb; font-size:14px; padding:2px 6px; }
-      #extensioon-main-menu .ex-close:hover { color:#fff; background:#2a2a2a; }
+      button.action:hover { background:#2d2d2d; border-color:${p.accent}; }
+      .muted { color:#9aa0a6; margin-top:8px; }
+      .close { background:transparent; border:none; color:#bbb; font-size:14px; padding:2px 6px; cursor:pointer; }
+      .close:hover { color:#fff; background:#2a2a2a; border-radius:4px; }
     `;
-    document.documentElement.appendChild(style);
 
-    const menu = document.createElement('div');
-    menu.id = 'extensioon-main-menu';
-    menu.innerHTML = `
-      <div class="ex-header">
-        <span class="ex-title"><span class="ex-dot"></span><span id="ex-title-text">${p.menuTitle}</span></span>
-        <button class="ex-close" id="ex-close" title="Fechar (K/ESC)">x</button>
-      </div>
-      <div class="ex-body">
-        <div class="ex-status" id="ex-status"></div>
-        <div class="ex-actions" id="ex-actions"></div>
-        <div class="ex-muted">Tecla <b>K</b>: abre/fecha menu. F5 recarrega scripts do GitHub.</div>
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <button class="fab" id="ex-fab" title="Abrir menu (K)">K</button>
+      <div class="panel" id="extensioon-main-menu">
+        <div class="header">
+          <span class="title"><span class="dot"></span><span id="ex-title-text">${p.menuTitle}</span></span>
+          <button class="close" id="ex-close" title="Fechar (K/ESC)">x</button>
+        </div>
+        <div class="body">
+          <div class="status" id="ex-status"></div>
+          <div class="actions" id="ex-actions"></div>
+          <div class="muted">Tecla <b>K</b> ou botão K abre/fecha. F5 recarrega do GitHub.</div>
+        </div>
       </div>
     `;
-    document.documentElement.appendChild(menu);
 
-    menu.querySelector('#ex-close').onclick = () => hideMenu();
+    shadow.appendChild(style);
+    shadow.appendChild(wrap);
+    (document.body || document.documentElement).appendChild(host);
+
+    menuEl('ex-close').onclick = () => hideMenu();
+    menuEl('ex-fab').onclick = () => toggleMenu();
     renderMenuActions();
   }
 
@@ -262,11 +283,12 @@
 
   function renderMenuActions() {
     ensureMenu();
-    const wrap = document.getElementById('ex-actions');
+    const wrap = menuEl('ex-actions');
     if (!wrap) return;
     wrap.innerHTML = '';
     for (const action of getSiteActions()) {
       const btn = document.createElement('button');
+      btn.className = 'action';
       btn.textContent = action.label;
       btn.onclick = async () => {
         try { await action.onClick(); }
@@ -385,7 +407,7 @@
 
   function renderMenuStatus(extra) {
     ensureMenu();
-    const el = document.getElementById('ex-status');
+    const el = menuEl('ex-status');
     if (!el) return;
     const s = getMenuSummary();
     const lines = [
@@ -403,19 +425,21 @@
 
   function showMenu() {
     ensureMenu();
-    const menu = document.getElementById('extensioon-main-menu');
+    const menu = menuEl('extensioon-main-menu');
+    if (!menu) return;
     menu.style.display = 'block';
     renderMenuStatus();
   }
 
   function hideMenu() {
-    const menu = document.getElementById('extensioon-main-menu');
+    const menu = menuEl('extensioon-main-menu');
     if (menu) menu.style.display = 'none';
   }
 
   function toggleMenu() {
     ensureMenu();
-    const menu = document.getElementById('extensioon-main-menu');
+    const menu = menuEl('extensioon-main-menu');
+    if (!menu) return;
     if (menu.style.display === 'none' || !menu.style.display) showMenu();
     else hideMenu();
   }
@@ -497,6 +521,9 @@
   // -------------------------
   // Start
   // -------------------------
+  APP.toggleMenu = toggleMenu;
+  APP.showMenu = showMenu;
+  APP.hideMenu = hideMenu;
   bindMenuKeys();
   ensureMenu();
 
