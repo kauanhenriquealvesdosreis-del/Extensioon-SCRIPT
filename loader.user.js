@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Extensioon-SCRIPT Loader
 // @namespace    https://github.com/kauanhenriquealvesdosreis-del/Extensioon-SCRIPT
-// @version      1.5.0
+// @version      1.5.2
 // @description  Loader leve: puxa e executa os módulos do repo GitHub.
 // @author       kauanhenriquealvesdosreis-del
 // @match        *://*/*
@@ -67,12 +67,13 @@
         window[id] = { value: argValue, resolve, reject, done: false };
         const s = document.createElement('script');
         if (nonce) s.setAttribute('nonce', nonce);
-        s.textContent = `(async()=>{const __b=window[${JSON.stringify(id)}];try{const ${argName}=__b.value;const __r=await (async()=>{\n${code}\n})();__b.done=true;__b.resolve(__r);}catch(e){__b.done=true;__b.reject(e);}finally{delete window[${JSON.stringify(id)}];}})();`;
+        s.textContent = `(async()=>{const __id=${JSON.stringify(id)};const __b=window[__id];if(!__b)return;try{var ${argName}=__b.value;\n${code}\n;if(window[__id]&&!__b.done){__b.done=true;__b.resolve(undefined);}}catch(e){if(window[__id]&&!__b.done){__b.done=true;__b.reject(e);}}finally{try{delete window[__id];}catch(_){} }})();`;
         s.onerror = () => {
-          if (window[id] && !window[id].done) {
-            window[id].reject(new Error('Falha ao injetar script (CSP nonce bloqueado?)'));
+          try {
+            const b = window[id];
+            if (b && !b.done) { b.done = true; b.reject(new Error('Falha ao injetar script (CSP nonce bloqueado?)')); }
             delete window[id];
-          }
+          } catch (_) {}
         };
         (document.head || document.documentElement).appendChild(s);
         s.remove();
