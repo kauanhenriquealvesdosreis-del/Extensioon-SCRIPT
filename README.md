@@ -158,6 +158,7 @@ modules/
   example-notify.js   # exemplo
   example-style.js    # exemplo (desativado)
   example-hotkey.js   # exemplo
-  xcloud-fixes.js     # correções/diagnóstico conservadores xCloud
-  xbox-ai-bridge.js   # ponte Xbox/xCloud + IA + logs + screenshot + comandos
+  xcloud-fixes.js            # correções/diagnóstico conservadores xCloud
+  xcloud-pointerlock-fix.js  # mitigação de bug de pointer lock/trava de mouse (Alt+Shift+L)
+  xbox-ai-bridge.js          # ponte Xbox/xCloud + IA + logs + screenshot + comandos
 ```

@@ -1,6 +1,6 @@
 {
   "name": "Extensioon-SCRIPT",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Registro de módulos carregados pelo loader Tampermonkey.",
   "modules": [
     {
@@ -36,6 +36,16 @@
         "^https://www\\.xbox\\.com/play"
       ],
       "description": "Correções/diagnóstico conservadores para xCloud (erros, stream status, beforeunload opcional)."
+    },
+    {
+      "id": "xcloud-pointerlock-fix",
+      "file": "modules/xcloud-pointerlock-fix.js",
+      "enabled": true,
+      "match": [
+        "^https://play\\.xbox\\.com/",
+        "^https://www\\.xbox\\.com/play"
+      ],
+      "description": "Mitigação para bug de trava/captura de mouse (pointer lock) no xCloud: rate-limit, kill-switch Alt+Shift+L."
     },
     {
       "id": "xbox-ai-bridge",

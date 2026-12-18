@@ -134,7 +134,7 @@
   // -------------------------
   const APP = {
     name: 'Extensioon-SCRIPT',
-    version: '1.3.0',
+    version: '1.4.0',
     root,
     manifest: null,
     results: [],
@@ -216,6 +216,7 @@
     if (p.id === 'xcloud' || p.id === 'xbox') {
       base.splice(2, 0, { id: 'screenshot', label: 'Screenshot', onClick: takeScreenshot });
       base.splice(3, 0, { id: 'xbox-panel', label: 'Painel Xbox', onClick: openXboxPanel });
+      base.push({ id: 'release-mouse', label: 'Soltar mouse', onClick: releaseMouseLock });
       base.push({ id: 'xcloud-diag', label: 'Diag xCloud', onClick: showXcloudDiag });
     } else if (p.id === 'youtube') {
       base.splice(2, 0, { id: 'video', label: 'Info vídeo', onClick: showVideoInfo });
@@ -291,12 +292,25 @@
     renderMenuStatus('Painel Xbox acionado.');
   }
 
+  function releaseMouseLock() {
+    const pl = window.__EXTENSIOON_XCLOUD_POINTERLOCK_FIX__;
+    if (pl && pl.release) {
+      pl.release('menu');
+      return renderMenuStatus('Pointer lock liberado (safe mode: ' + (pl.getStatus().paused ? 'PAUSADO' : 'ativo') + '). Alt+Shift+L alterna pausa.');
+    }
+    // fallback direto
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
+    renderMenuStatus('Solicitado exitPointerLock (módulo pointerlock-fix não ativo).');
+  }
+
   function showXcloudDiag() {
     const fixes = window.__EXTENSIOON_XCLOUD_FIXES__;
     const xbox = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
+    const pointerLock = window.__EXTENSIOON_XCLOUD_POINTERLOCK_FIX__;
     const diag = {
       profile: APP.profile && APP.profile.id,
       href: location.href,
+      pointerLock: pointerLock && pointerLock.getStatus ? pointerLock.getStatus() : null,
       xcloudFixes: fixes && fixes.getStatus ? fixes.getStatus() : null,
       xboxBridge: xbox && xbox.getStatus ? xbox.getStatus() : null,
       storageKeys: storage.keys(),
