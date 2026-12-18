@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Extensioon-SCRIPT Loader
 // @namespace    https://github.com/kauanhenriquealvesdosreis-del/Extensioon-SCRIPT
-// @version      1.1.0
+// @version      1.2.0
 // @description  Loader leve: puxa e executa os módulos do repo GitHub.
 // @author       kauanhenriquealvesdosreis-del
 // @match        *://*/*
@@ -19,7 +19,8 @@
   // Ajuste aqui se o repo/branch mudar.
   const REPO = 'kauanhenriquealvesdosreis-del/Extensioon-SCRIPT';
   const BRANCH = 'main';
-  const ENTRY = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/src/main.js`;
+  // Fonte principal (raiz). Dê F5 na página para recarregar a versão mais recente.
+  const ENTRY = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/main.js`;
 
   const bust = (u) => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
 

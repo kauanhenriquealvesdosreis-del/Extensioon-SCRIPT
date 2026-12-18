@@ -4,12 +4,17 @@ Sistema modular de scripts para Tampermonkey, carregado pelo GitHub.
 
 ## Como funciona
 
-- `loader.user.js` = **único script instalado no Tampermonkey** (leve). Ele só busca o `src/main.js` no GitHub.
-- `src/main.js` = bootstrap: lê o `manifest.json`, carrega os módulos habilitados em ordem.
+- `loader.user.js` = **único script instalado no Tampermonkey** (leve). Ele só busca o `main.js` (raiz) no GitHub.
+- `main.js` (raiz) = **fonte principal**: menu (tecla `K`) + bootstrap do `manifest.json` + carregamento dos módulos.
 - `manifest.json` = registro dos módulos (liga/desliga, caminho, descrição, match opcional).
 - `modules/` = seus scripts separados (um arquivo por funcionalidade).
 
-Assim você edita/publica os módulos no GitHub e o navegador carrega a versão atual (o loader usa `?t=Date.now()` para evitar cache).
+Assim você edita/publica no GitHub e, ao dar **F5** na página, o loader baixa a versão atual (cache-bust com `?t=Date.now()`).
+
+### Menu
+- Pressione `K` para abrir/fechar o menu (ignora quando você está digitando em input/textarea).
+- Botões: recarregar (F5), status, screenshot, copiar logs, painel Xbox.
+- `Esc` fecha.
 
 ## Instalação (1 vez)
 
@@ -133,9 +138,10 @@ Por segurança, o módulo **não executa JS arbitrário** recebido remotamente.
 
 ```text
 loader.user.js        # script leve para instalar no Tampermonkey
+main.js               # FONTE PRINCIPAL (menu K + bootstrap + carrega módulos)
 manifest.json         # registro dos módulos
 src/
-  main.js             # bootstrap
+  main.js             # compat/legado (aponta para /main.js)
 modules/
   utils/logger.js     # util compartilhado
   example-notify.js   # exemplo
