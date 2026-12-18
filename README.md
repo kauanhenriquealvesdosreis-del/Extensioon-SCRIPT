@@ -11,10 +11,20 @@ Sistema modular de scripts para Tampermonkey, carregado pelo GitHub.
 
 Assim você edita/publica no GitHub e, ao dar **F5** na página, o loader baixa a versão atual (cache-bust com `?t=Date.now()`).
 
-### Menu
+### Menu universal (adapta por site)
 - Pressione `K` para abrir/fechar o menu (ignora quando você está digitando em input/textarea).
-- Botões: recarregar (F5), status, screenshot, copiar logs, painel Xbox.
+- O menu muda conforme o site (perfil): xCloud/Xbox, YouTube, GitHub, ou padrão genérico.
+- Ações base: recarregar (F5), status, copiar logs, ver localStorage.
+- No xCloud/Xbox: screenshot, painel Xbox, diagnóstico xCloud.
 - `Esc` fecha.
+
+### LocalStorage
+- Namespace: `extensioon-script:*` (não mistura com outras chaves do site).
+- API no console: `window.__EXTENSIOON_SCRIPT__.storage`
+  - `storage.get('chave', default)`
+  - `storage.set('chave', valor)`
+  - `storage.remove('chave')`
+  - `storage.keys()` / `storage.dump()`
 
 ## Instalação (1 vez)
 
@@ -138,8 +148,9 @@ Por segurança, o módulo **não executa JS arbitrário** recebido remotamente.
 
 ```text
 loader.user.js        # script leve para instalar no Tampermonkey
-main.js               # FONTE PRINCIPAL (menu K + bootstrap + carrega módulos)
+main.js               # FONTE PRINCIPAL (menu K universal + localStorage + bootstrap)
 manifest.json         # registro dos módulos
+referenced/           # referências (perfis de site, notas xCloud)
 src/
   main.js             # compat/legado (aponta para /main.js)
 modules/
@@ -147,5 +158,6 @@ modules/
   example-notify.js   # exemplo
   example-style.js    # exemplo (desativado)
   example-hotkey.js   # exemplo
+  xcloud-fixes.js     # correções/diagnóstico conservadores xCloud
   xbox-ai-bridge.js   # ponte Xbox/xCloud + IA + logs + screenshot + comandos
 ```

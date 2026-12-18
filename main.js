@@ -3,7 +3,8 @@
  * Carregado pelo loader.user.js (Tampermonkey). Dê F5 na página para atualizar.
  *
  * Responsabilidades:
- * - Menu customizado (tecla K)
+ * - Menu customizado universal (tecla K) que se adapta ao site
+ * - LocalStorage utilitário (namespace)
  * - Bootstrap do manifest.json e módulos em /modules
  * - API global de debug/controle
  */
@@ -12,6 +13,7 @@
 
   const { get, root, log, error } = LOADER;
   const MANIFEST_URL = `${root}/manifest.json`;
+  const STORAGE_PREFIX = 'extensioon-script:';
 
   // -------------------------
   // Util
@@ -29,33 +31,134 @@
     return false;
   }
 
+  function safeJsonParse(raw, fallback = null) {
+    try { return JSON.parse(raw); } catch { return fallback; }
+  }
+
+  // -------------------------
+  // LocalStorage (namespace)
+  // -------------------------
+  const storage = {
+    key(name) { return STORAGE_PREFIX + String(name); },
+    get(name, fallback = null) {
+      try {
+        const raw = localStorage.getItem(storage.key(name));
+        if (raw == null) return fallback;
+        return safeJsonParse(raw, raw);
+      } catch (e) {
+        return fallback;
+      }
+    },
+    set(name, value) {
+      try {
+        localStorage.setItem(storage.key(name), JSON.stringify(value));
+        return true;
+      } catch (e) {
+        error('storage.set falhou:', name, e && e.message ? e.message : e);
+        return false;
+      }
+    },
+    remove(name) {
+      try { localStorage.removeItem(storage.key(name)); return true; } catch { return false; }
+    },
+    keys() {
+      const out = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(STORAGE_PREFIX)) out.push(k.slice(STORAGE_PREFIX.length));
+        }
+      } catch {}
+      return out.sort();
+    },
+    dump() {
+      const obj = {};
+      for (const k of storage.keys()) obj[k] = storage.get(k);
+      return obj;
+    },
+  };
+
+  // -------------------------
+  // Perfis por site (menu universal/adaptável)
+  // -------------------------
+  const SITE_PROFILES = [
+    {
+      id: 'xcloud',
+      match: ['^https://play\\.xbox\\.com/', '^https://www\\.xbox\\.com/play'],
+      label: 'Xbox Cloud Gaming',
+      menuTitle: 'Extensioon-SCRIPT • xCloud',
+      accent: '#107c10',
+    },
+    {
+      id: 'xbox',
+      match: ['^https://(www\\.)?xbox\\.com/'],
+      label: 'Xbox',
+      menuTitle: 'Extensioon-SCRIPT • Xbox',
+      accent: '#107c10',
+    },
+    {
+      id: 'youtube',
+      match: ['^https://(www\\.)?youtube\\.com/'],
+      label: 'YouTube',
+      menuTitle: 'Extensioon-SCRIPT • YouTube',
+      accent: '#ff0033',
+    },
+    {
+      id: 'github',
+      match: ['^https://(www\\.)?github\\.com/'],
+      label: 'GitHub',
+      menuTitle: 'Extensioon-SCRIPT • GitHub',
+      accent: '#2f81f7',
+    },
+    {
+      id: 'default',
+      match: ['.*'],
+      label: 'Site',
+      menuTitle: 'Extensioon-SCRIPT',
+      accent: '#7c3aed',
+    },
+  ];
+
+  function detectProfile(url = location.href) {
+    for (const p of SITE_PROFILES) {
+      const ok = (p.match || []).some((pattern) => {
+        try { return new RegExp(pattern).test(url); } catch { return false; }
+      });
+      if (ok) return p;
+    }
+    return SITE_PROFILES[SITE_PROFILES.length - 1];
+  }
+
   // -------------------------
   // Estado global
   // -------------------------
   const APP = {
     name: 'Extensioon-SCRIPT',
-    version: '1.2.0',
+    version: '1.3.0',
     root,
     manifest: null,
     results: [],
     ctx: null,
     loadedAt: new Date().toISOString(),
+    profile: detectProfile(),
+    storage,
   };
 
   // -------------------------
-  // Menu (tecla K)
+  // Menu (tecla K) - adaptável ao site
   // -------------------------
   function ensureMenu() {
     if (document.getElementById('extensioon-main-menu')) return;
+    const p = APP.profile || detectProfile();
 
     const style = document.createElement('style');
     style.id = 'extensioon-main-menu-style';
     style.textContent = `
       #extensioon-main-menu {
         position: fixed; top: 16px; right: 16px; z-index: 2147483647;
-        width: 340px; max-width: calc(100vw - 32px);
+        width: 360px; max-width: calc(100vw - 32px);
         background: rgba(17,17,20,.96); color: #f3f3f3;
-        border: 1px solid #3a3a3a; border-radius: 10px;
+        border: 1px solid ${p.accent}; border-radius: 10px;
         box-shadow: 0 10px 30px rgba(0,0,0,.45);
         font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
         display: none; backdrop-filter: blur(4px);
@@ -66,14 +169,16 @@
         padding:10px 12px; border-bottom:1px solid #2f2f2f;
         font-weight:700; color:#fff;
       }
+      #extensioon-main-menu .ex-title { display:flex; gap:8px; align-items:center; }
+      #extensioon-main-menu .ex-dot { width:8px; height:8px; border-radius:50%; background:${p.accent}; display:inline-block; }
       #extensioon-main-menu .ex-body { padding:10px 12px; }
-      #extensioon-main-menu .ex-status { white-space:pre-wrap; color:#d8d8d8; margin-bottom:10px; }
+      #extensioon-main-menu .ex-status { white-space:pre-wrap; color:#d8d8d8; margin-bottom:10px; max-height:220px; overflow:auto; }
       #extensioon-main-menu .ex-actions { display:flex; flex-wrap:wrap; gap:6px; }
       #extensioon-main-menu button {
         background:#232323; color:#f2f2f2; border:1px solid #444; border-radius:6px;
         padding:6px 8px; cursor:pointer; font: inherit;
       }
-      #extensioon-main-menu button:hover { background:#2d2d2d; border-color:#666; }
+      #extensioon-main-menu button:hover { background:#2d2d2d; border-color:${p.accent}; }
       #extensioon-main-menu .ex-muted { color:#9aa0a6; margin-top:8px; }
       #extensioon-main-menu .ex-close { background:transparent; border:none; color:#bbb; font-size:14px; padding:2px 6px; }
       #extensioon-main-menu .ex-close:hover { color:#fff; background:#2a2a2a; }
@@ -84,57 +189,134 @@
     menu.id = 'extensioon-main-menu';
     menu.innerHTML = `
       <div class="ex-header">
-        <span>Extensioon-SCRIPT</span>
+        <span class="ex-title"><span class="ex-dot"></span><span id="ex-title-text">${p.menuTitle}</span></span>
         <button class="ex-close" id="ex-close" title="Fechar (K/ESC)">x</button>
       </div>
       <div class="ex-body">
         <div class="ex-status" id="ex-status"></div>
-        <div class="ex-actions">
-          <button id="ex-reload">Recarregar (F5)</button>
-          <button id="ex-status-btn">Atualizar status</button>
-          <button id="ex-screenshot">Screenshot</button>
-          <button id="ex-copy-logs">Copiar logs</button>
-          <button id="ex-xbox-panel">Painel Xbox</button>
-        </div>
+        <div class="ex-actions" id="ex-actions"></div>
         <div class="ex-muted">Tecla <b>K</b>: abre/fecha menu. F5 recarrega scripts do GitHub.</div>
       </div>
     `;
     document.documentElement.appendChild(menu);
 
-    const q = (id) => menu.querySelector('#' + id);
-    q('ex-close').onclick = () => hideMenu();
-    q('ex-reload').onclick = () => location.reload();
-    q('ex-status-btn').onclick = () => renderMenuStatus();
-    q('ex-screenshot').onclick = async () => {
-      const api = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
-      if (!api || !api.captureScreenshot) return renderMenuStatus('Módulo xbox-ai-bridge não disponível nesta página.');
-      try {
-        const shot = await api.captureScreenshot();
-        window.__EXTENSIOON_LAST_SCREENSHOT__ = shot;
-        renderMenuStatus(`Screenshot OK (${shot.source} ${shot.width}x${shot.height}).`);
-      } catch (e) {
-        renderMenuStatus('Screenshot falhou: ' + (e && e.message ? e.message : String(e)));
-      }
+    menu.querySelector('#ex-close').onclick = () => hideMenu();
+    renderMenuActions();
+  }
+
+  function getSiteActions() {
+    const p = APP.profile || detectProfile();
+    const base = [
+      { id: 'reload', label: 'Recarregar (F5)', onClick: () => location.reload() },
+      { id: 'status', label: 'Atualizar status', onClick: () => renderMenuStatus() },
+      { id: 'copy', label: 'Copiar logs', onClick: copyLogs },
+      { id: 'storage', label: 'Ver storage', onClick: showStorage },
+    ];
+
+    if (p.id === 'xcloud' || p.id === 'xbox') {
+      base.splice(2, 0, { id: 'screenshot', label: 'Screenshot', onClick: takeScreenshot });
+      base.splice(3, 0, { id: 'xbox-panel', label: 'Painel Xbox', onClick: openXboxPanel });
+      base.push({ id: 'xcloud-diag', label: 'Diag xCloud', onClick: showXcloudDiag });
+    } else if (p.id === 'youtube') {
+      base.splice(2, 0, { id: 'video', label: 'Info vídeo', onClick: showVideoInfo });
+    } else {
+      base.splice(2, 0, { id: 'screenshot', label: 'Screenshot', onClick: takeScreenshot });
+    }
+
+    return base;
+  }
+
+  function renderMenuActions() {
+    ensureMenu();
+    const wrap = document.getElementById('ex-actions');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    for (const action of getSiteActions()) {
+      const btn = document.createElement('button');
+      btn.textContent = action.label;
+      btn.onclick = async () => {
+        try { await action.onClick(); }
+        catch (e) { renderMenuStatus('Erro: ' + (e && e.message ? e.message : String(e))); }
+      };
+      wrap.appendChild(btn);
+    }
+  }
+
+  async function copyLogs() {
+    const api = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
+    const data = {
+      profile: APP.profile && APP.profile.id,
+      results: APP.results,
+      logs: api && api.getLogs ? api.getLogs(150) : [],
+      storageKeys: storage.keys(),
     };
-    q('ex-copy-logs').onclick = async () => {
-      const api = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
-      const logs = api && api.getLogs ? api.getLogs(150) : (APP.results || []);
-      const text = JSON.stringify(logs, null, 2);
-      try {
-        await navigator.clipboard.writeText(text);
-        renderMenuStatus('Logs/resultados copiados.');
-      } catch {
-        console.log('[Extensioon-SCRIPT] dump:', text);
-        renderMenuStatus('Clipboard indisponível; dump no console.');
-      }
+    const text = JSON.stringify(data, null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      renderMenuStatus('Logs/dados copiados.');
+    } catch {
+      console.log('[Extensioon-SCRIPT] dump:', text);
+      renderMenuStatus('Clipboard indisponível; dump no console.');
+    }
+  }
+
+  async function takeScreenshot() {
+    const api = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
+    if (api && api.captureScreenshot) {
+      const shot = await api.captureScreenshot();
+      window.__EXTENSIOON_LAST_SCREENSHOT__ = shot;
+      return renderMenuStatus(`Screenshot OK (${shot.source} ${shot.width}x${shot.height}).`);
+    }
+
+    // fallback genérico: tenta capturar primeiro video/canvas da página
+    const video = Array.from(document.querySelectorAll('video')).find((v) => (v.videoWidth || v.clientWidth));
+    const canvas = Array.from(document.querySelectorAll('canvas')).find((c) => (c.width || c.clientWidth));
+    const source = video || canvas;
+    if (!source) return renderMenuStatus('Nenhum video/canvas encontrado para screenshot.');
+    const w = source.videoWidth || source.width || source.clientWidth;
+    const h = source.videoHeight || source.height || source.clientHeight;
+    const out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    const g = out.getContext('2d');
+    g.drawImage(source, 0, 0, w, h);
+    const dataUrl = out.toDataURL('image/jpeg', 0.75);
+    window.__EXTENSIOON_LAST_SCREENSHOT__ = { dataUrl, width: w, height: h, source: video ? 'video' : 'canvas', at: new Date().toISOString() };
+    renderMenuStatus(`Screenshot OK (${video ? 'video' : 'canvas'} ${w}x${h}).`);
+  }
+
+  function openXboxPanel() {
+    const api = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
+    if (!api) return renderMenuStatus('Módulo xbox-ai-bridge não disponível nesta página.');
+    if (api.showPanel) api.showPanel();
+    renderMenuStatus('Painel Xbox acionado.');
+  }
+
+  function showXcloudDiag() {
+    const fixes = window.__EXTENSIOON_XCLOUD_FIXES__;
+    const xbox = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
+    const diag = {
+      profile: APP.profile && APP.profile.id,
+      href: location.href,
+      xcloudFixes: fixes && fixes.getStatus ? fixes.getStatus() : null,
+      xboxBridge: xbox && xbox.getStatus ? xbox.getStatus() : null,
+      storageKeys: storage.keys(),
     };
-    q('ex-xbox-panel').onclick = () => {
-      const api = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
-      if (!api) return renderMenuStatus('Módulo xbox-ai-bridge não disponível nesta página.');
-      if (api.showPanel) api.showPanel();
-      else if (api.togglePanel) api.togglePanel();
-      renderMenuStatus('Painel Xbox acionado.');
-    };
+    renderMenuStatus(JSON.stringify(diag, null, 2));
+  }
+
+  function showVideoInfo() {
+    const videos = Array.from(document.querySelectorAll('video')).map((v, i) => ({
+      i, readyState: v.readyState, paused: v.paused, currentTime: Number(v.currentTime || 0).toFixed(1),
+      duration: Number(v.duration || 0).toFixed(1), w: v.videoWidth, h: v.videoHeight, src: (v.currentSrc || v.src || '').slice(0, 120),
+    }));
+    renderMenuStatus(videos.length ? JSON.stringify(videos, null, 2) : 'Nenhum <video> encontrado.');
+  }
+
+  function showStorage() {
+    const keys = storage.keys();
+    const preview = {};
+    for (const k of keys.slice(0, 20)) preview[k] = storage.get(k);
+    renderMenuStatus(`localStorage (namespace ${STORAGE_PREFIX}*)\nkeys: ${keys.length}\n` + JSON.stringify(preview, null, 2));
   }
 
   function getMenuSummary() {
@@ -145,6 +327,7 @@
     const xboxStatus = xbox && xbox.getStatus ? xbox.getStatus() : null;
     return {
       version: APP.version,
+      profile: APP.profile && APP.profile.id,
       loaded,
       failed,
       skipped,
@@ -160,13 +343,13 @@
     const s = getMenuSummary();
     const lines = [
       `versão: ${s.version}`,
+      `perfil: ${s.profile}`,
       `host: ${s.href}`,
       `módulos ok: ${s.loaded.join(', ') || '-'}`,
       `falhas: ${s.failed.join(', ') || '-'}`,
       `ignorados: ${s.skipped.join(', ') || '-'}`,
     ];
     if (s.xbox) lines.push(`xbox: logs=${s.xbox.logs} poll=${s.xbox.polling} ai=${s.xbox.ai ? 'set' : 'off'}`);
-    else lines.push('xbox: módulo não ativo nesta página');
     if (extra) lines.push('', String(extra));
     el.textContent = lines.join('\n');
   }
@@ -226,7 +409,7 @@
   }
 
   async function bootstrap() {
-    log('main.js (raiz): bootstrap iniciando...');
+    log('main.js (raiz): bootstrap iniciando...', { profile: APP.profile.id, href: location.href });
     const raw = await get(MANIFEST_URL);
     const manifest = JSON.parse(raw);
     const modules = Array.isArray(manifest.modules) ? manifest.modules : [];
@@ -238,6 +421,8 @@
       manifest,
       state: {},
       app: APP,
+      storage,
+      profile: APP.profile,
       register(name, api) {
         ctx.state[name] = api;
         log('registrado:', name);

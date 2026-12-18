@@ -1,0 +1,32 @@
+{
+  "profiles": [
+    {
+      "id": "xcloud",
+      "match": ["^https://play\\.xbox\\.com/", "^https://www\\.xbox\\.com/play"],
+      "label": "Xbox Cloud Gaming",
+      "menuTitle": "Extensioon-SCRIPT • xCloud",
+      "accent": "#107c10"
+    },
+    {
+      "id": "xbox",
+      "match": ["^https://(www\\.)?xbox\\.com/"],
+      "label": "Xbox",
+      "menuTitle": "Extensioon-SCRIPT • Xbox",
+      "accent": "#107c10"
+    },
+    {
+      "id": "youtube",
+      "match": ["^https://(www\\.)?youtube\\.com/"],
+      "label": "YouTube",
+      "menuTitle": "Extensioon-SCRIPT • YouTube",
+      "accent": "#ff0033"
+    },
+    {
+      "id": "default",
+      "match": [".*"],
+      "label": "Generic",
+      "menuTitle": "Extensioon-SCRIPT",
+      "accent": "#7c3aed"
+    }
+  ]
+}
