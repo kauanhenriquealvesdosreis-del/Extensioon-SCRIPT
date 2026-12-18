@@ -1,6 +1,6 @@
 {
   "name": "Extensioon-SCRIPT",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Registro de módulos carregados pelo loader Tampermonkey.",
   "modules": [
     {
@@ -26,6 +26,16 @@
       "file": "modules/example-hotkey.js",
       "enabled": true,
       "description": "Exemplo: atalho Alt+Shift+S para mostrar status dos módulos."
+    },
+    {
+      "id": "xbox-ai-bridge",
+      "file": "modules/xbox-ai-bridge.js",
+      "enabled": true,
+      "match": [
+        "^https://(www\\.)?xbox\\.com/",
+        "^https://play\\.xbox\\.com/"
+      ],
+      "description": "Ponte Xbox/xCloud: captura logs, screenshot e integração com API de IA/comandos."
     }
   ]
 }

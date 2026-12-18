@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         Extensioon-SCRIPT Loader
 // @namespace    https://github.com/kauanhenriquealvesdosreis-del/Extensioon-SCRIPT
-// @version      1.0.0
+// @version      1.1.0
 // @description  Loader leve: puxa e executa os módulos do repo GitHub.
 // @author       kauanhenriquealvesdosreis-del
 // @match        *://*/*
 // @run-at       document-end
 // @grant        GM_xmlhttpRequest
 // @connect      raw.githubusercontent.com
+// @connect      *
 // @downloadURL  https://raw.githubusercontent.com/kauanhenriquealvesdosreis-del/Extensioon-SCRIPT/main/loader.user.js
 // @updateURL    https://raw.githubusercontent.com/kauanhenriquealvesdosreis-del/Extensioon-SCRIPT/main/loader.user.js
 // ==/UserScript==
@@ -22,13 +23,17 @@
 
   const bust = (u) => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
 
-  function get(url) {
+  function request(url, options = {}) {
     return new Promise((resolve, reject) => {
       GM_xmlhttpRequest({
-        method: 'GET',
-        url: bust(url),
+        method: options.method || 'GET',
+        url: options.noBust ? url : bust(url),
+        headers: options.headers || {},
+        data: options.body,
+        responseType: options.responseType,
+        timeout: options.timeout || 30000,
         onload: (r) => (r.status >= 200 && r.status < 300)
-          ? resolve(r.responseText)
+          ? resolve({ status: r.status, text: r.responseText, headers: r.responseHeaders })
           : reject(new Error('HTTP ' + r.status + ' em ' + url)),
         onerror: () => reject(new Error('Falha de rede: ' + url)),
         ontimeout: () => reject(new Error('Timeout: ' + url)),
@@ -36,10 +41,15 @@
     });
   }
 
+  function get(url) {
+    return request(url).then((r) => r.text);
+  }
+
   get(ENTRY)
     .then((code) => {
       new Function('LOADER', code)({
         get,
+        request,
         repo: REPO,
         branch: BRANCH,
         root: `https://raw.githubusercontent.com/${REPO}/${BRANCH}`,

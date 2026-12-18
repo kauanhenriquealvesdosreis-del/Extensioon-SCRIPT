@@ -89,6 +89,46 @@ No console do navegador (F12):
 - `window.__EXTENSIOON_SCRIPT__` mostra manifest, resultados e estado.
 - Atalho do módulo de exemplo: `Alt+Shift+S` mostra status.
 
+## Módulo Xbox AI Bridge (`modules/xbox-ai-bridge.js`)
+
+Módulo para `xbox.com` / `play.xbox.com` (xCloud). Recursos:
+- captura de logs do console (buffer em memória)
+- captura de screenshot do `<video>`/`<canvas>` da página
+- envio para API de IA (formato OpenAI-compatible `/v1/chat/completions`)
+- polling de comandos por endpoint (GET JSON) e postagem de resultado (POST JSON)
+- painel rápido: `Alt+Shift+X`
+
+Config (no console da página):
+
+```js
+// ver config (apiKey mascarada)
+__EXTENSIOON_XBOX_AI_BRIDGE__.getConfig()
+
+// configurar endpoint de IA
+__EXTENSIOON_XBOX_AI_BRIDGE__.setConfig({
+  aiEndpoint: 'https://api.openai.com/v1/chat/completions',
+  apiKey: 'SEU_TOKEN',
+  model: 'gpt-4o-mini'
+})
+
+// pedir análise com screenshot + logs
+await __EXTENSIOON_XBOX_AI_BRIDGE__.askAI({
+  prompt: 'Analise o que está na tela e os erros recentes.',
+  includeScreenshot: true,
+  includeLogs: true
+})
+
+// comandos remotos (polling)
+__EXTENSIOON_XBOX_AI_BRIDGE__.setConfig({
+  commandsUrl: 'https://seu-endpoint/commands',
+  resultsUrl: 'https://seu-endpoint/results',
+  commandsPollMs: 5000
+})
+```
+
+Comandos suportados (JSON): `ping`, `status`, `getLogs`, `clearLogs`, `screenshot`, `askAi`.
+Por segurança, o módulo **não executa JS arbitrário** recebido remotamente.
+
 ## Estrutura
 
 ```text
@@ -101,4 +141,5 @@ modules/
   example-notify.js   # exemplo
   example-style.js    # exemplo (desativado)
   example-hotkey.js   # exemplo
+  xbox-ai-bridge.js   # ponte Xbox/xCloud + IA + logs + screenshot + comandos
 ```
