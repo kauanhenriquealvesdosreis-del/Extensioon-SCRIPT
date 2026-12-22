@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vessie Extensioon-SCRIPT Bridge</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#0b0f14; color:#e8eef5; margin:0; padding:24px; }
+    .card { max-width:900px; margin:0 auto; background:#121923; border:1px solid #263244; border-radius:12px; padding:20px; }
+    input,button { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid #33475f; background:#0f1620; color:#e8eef5; }
+    button { cursor:pointer; background:#18324a; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+    pre { white-space:pre-wrap; background:#0a1118; padding:12px; border-radius:8px; border:1px solid #223042; }
+    .muted { color:#a9b7c7; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Vessie Bridge (GitHub Pages + Local)</h1>
+    <p class="muted">Esta página é estática (GitHub Pages). Ações reais são feitas pelo servidor local da sua máquina quando disponível.</p>
+    <div class="row">
+      <label>Local API <input id="localUrl" size="40" value="http://localhost:8787" /></label>
+      <button id="save">Salvar</button>
+      <button id="ping">Testar local</button>
+    </div>
+    <pre id="out">Pronto.</pre>
+  </div>
+  <script type="module" src="./bridge.js"></script>
+</body>
+</html>
