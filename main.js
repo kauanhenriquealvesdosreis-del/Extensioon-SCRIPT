@@ -188,7 +188,7 @@
   // -------------------------
   const APP = {
     name: 'Extensioon-SCRIPT',
-    version: '1.7.0',
+    version: '1.9.0',
     root,
     manifest: null,
     results: [],
@@ -347,6 +347,8 @@
       { id: 'ultra', label: 'Ultra *', onClick: runUltraOptimizer },
       { id: 'audio', label: 'Áudio ON/OFF', onClick: toggleAudioEnhancer },
       { id: 'audio-preset', label: 'Preset áudio', onClick: cycleAudioPreset },
+      { id: 'ram-status', label: 'RAM status', onClick: showRamStatus },
+      { id: 'ram-sweep', label: 'RAM sweep', onClick: runRamSweep },
     ];
 
     if (p.id === 'xcloud' || p.id === 'xbox') {
@@ -405,8 +407,9 @@
     const api = window.__EXTENSIOON_XBOX_AI_BRIDGE__;
     if (api && api.captureScreenshot) {
       const shot = await api.captureScreenshot();
-      window.__EXTENSIOON_LAST_SCREENSHOT__ = shot;
-      return renderMenuStatus(`Screenshot OK (${shot.source} ${shot.width}x${shot.height}).`);
+      // guarda s? metadados por padr?o (dataUrl ? pesado em RAM)
+      window.__EXTENSIOON_LAST_SCREENSHOT__ = { ...shot, dataUrl: undefined, omitted: true, bytesApprox: shot.dataUrl ? shot.dataUrl.length : 0 };
+      return renderMenuStatus(`Screenshot OK (${shot.source} ${shot.width}x${shot.height}). (dataUrl omitido para economizar RAM)`);
     }
 
     // fallback genérico: tenta capturar primeiro video/canvas da página
@@ -420,9 +423,9 @@
     out.width = w; out.height = h;
     const g = out.getContext('2d');
     g.drawImage(source, 0, 0, w, h);
-    const dataUrl = out.toDataURL('image/jpeg', 0.75);
-    window.__EXTENSIOON_LAST_SCREENSHOT__ = { dataUrl, width: w, height: h, source: video ? 'video' : 'canvas', at: new Date().toISOString() };
-    renderMenuStatus(`Screenshot OK (${video ? 'video' : 'canvas'} ${w}x${h}).`);
+    const dataUrl = out.toDataURL('image/jpeg', 0.72);
+    window.__EXTENSIOON_LAST_SCREENSHOT__ = { width: w, height: h, source: video ? 'video' : 'canvas', at: new Date().toISOString(), dataUrl: undefined, omitted: true, bytesApprox: dataUrl.length };
+    renderMenuStatus(`Screenshot OK (${video ? 'video' : 'canvas'} ${w}x${h}). (dataUrl omitido para economizar RAM)`);
   }
 
   function openXboxPanel() {
@@ -514,6 +517,26 @@
     renderMenuStatus(JSON.stringify(info, null, 2));
   }
 
+  function showRamStatus() {
+    const ram = window.__VESSIE_BROWSER_RAM_OPT__;
+    const ex = window.__EXTENSIOON_EXTREME_RAM__;
+    const perf = window.__VESSIE_PERF_ENGINE__;
+    const info = {
+      ramOptimizer: ram && ram.getStatus ? ram.getStatus() : { detected: false },
+      extremeRam: ex && ex.getStatus ? ex.getStatus() : { detected: false },
+      perfEngine: perf && perf.getStatus ? perf.getStatus() : { detected: false },
+      httpApi: !!APP.http,
+    };
+    renderMenuStatus(JSON.stringify(info, null, 2));
+  }
+
+  function runRamSweep() {
+    const ram = window.__VESSIE_BROWSER_RAM_OPT__;
+    if (!ram) return renderMenuStatus('browser-ram-optimizer n?o carregado.');
+    const r = ram.runNow ? ram.runNow() : (ram.scan ? ram.scan() : null);
+    renderMenuStatus('RAM sweep executado.\n' + JSON.stringify(r, null, 2));
+  }
+
   function runGoogleOptimize() {
     const rt = window.__EXTENSIOON_SITE_RUNTIME__;
     const g = window.__EXTENSIOON_GOOGLE_ENHANCE__;
@@ -538,6 +561,10 @@
     const boStatus = bo && bo.getStatus ? bo.getStatus() : null;
     const au = window.__EXTENSIOON_AUDIO_ENHANCER__;
     const auStatus = au && au.getStatus ? au.getStatus() : null;
+    const ram = window.__VESSIE_BROWSER_RAM_OPT__;
+    const ramStatus = ram && ram.getStatus ? ram.getStatus() : null;
+    const perf = window.__VESSIE_PERF_ENGINE__;
+    const perfStatus = perf && perf.getStatus ? perf.getStatus() : null;
     return {
       version: APP.version,
       profile: APP.profile && APP.profile.id,
@@ -550,6 +577,8 @@
       runtime: rtStatus ? { enabled: rtStatus.enabled, enhanced: rtStatus.enhanced } : null,
       optimizer: boStatus ? { enabled: boStatus.enabled, ultra: boStatus.ultra, stats: boStatus.stats } : null,
       audio: auStatus ? { enabled: auStatus.enabled, preset: auStatus.preset, attached: auStatus.attached, ctx: auStatus.contextState } : null,
+      ram: ramStatus ? { enabled: ramStatus.enabled, unloaded: ramStatus.stats?.unloadedInDom ?? 0, observed: ramStatus.stats?.observed ?? 0 } : null,
+      perf: perfStatus ? { enabled: perfStatus.enabled, pressure: perfStatus.pressure, queue: perfStatus.queue, dom: perfStatus.metrics?.domNodes } : null,
     };
   }
 
@@ -571,6 +600,8 @@
     if (s.runtime) lines.push(`runtime: ${s.runtime.enabled ? 'on' : 'off'} imgs=${s.runtime.enhanced.images} links=${s.runtime.enhanced.links} media=${s.runtime.enhanced.media}`);
     if (s.optimizer) lines.push(`optimizer: ${s.optimizer.enabled ? 'on' : 'off'} ultra=${s.optimizer.ultra ? 'on' : 'off'} imgs=${s.optimizer.stats.images} links=${s.optimizer.stats.links} media=${s.optimizer.stats.media} comp=${s.optimizer.stats.compacted}`);
     if (s.audio) lines.push(`audio: ${s.audio.enabled ? 'on' : 'off'} preset=${s.audio.preset} attached=${s.audio.attached} ctx=${s.audio.ctx}`);
+    if (s.ram) lines.push(`ram: ${s.ram.enabled ? 'on' : 'off'} descarregados=${s.ram.unloaded} observados=${s.ram.observed}`);
+    if (s.perf) lines.push(`perf: ${s.perf.enabled ? 'on' : 'off'} press?o=${s.perf.pressure} dom=${s.perf.dom ?? '?'} fila=${s.perf.queue}`);
     if (extra) lines.push('', String(extra));
     el.textContent = lines.join('\n');
   }

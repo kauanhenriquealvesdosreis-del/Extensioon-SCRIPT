@@ -19,10 +19,12 @@
     // Endpoint para postar resultados (POST JSON). Se vazio, usa commandsUrl.
     resultsUrl: '',
     commandsPollMs: 0, // 0 = desativado
-    logLimit: 200,
+    logLimit: 120,
+    maxLogChars: 1200,
+    keepLastScreenshot: false, // false = n?o guarda dataUrl grande em mem?ria
     screenshotFormat: 'image/jpeg', // image/jpeg | image/png
-    screenshotQuality: 0.72,
-    screenshotScale: 0.75,
+    screenshotQuality: 0.68,
+    screenshotScale: 0.65,
     autoSendLogs: false,
   };
 
@@ -44,16 +46,18 @@
   const commandState = { lastPollAt: null, lastResult: null, polling: false, timer: null };
 
   function pushLog(level, args) {
+    const maxChars = Math.max(200, Number(config.maxLogChars) || 1200);
     const entry = {
       ts: new Date().toISOString(),
       level,
       message: args.map((a) => {
         if (typeof a === 'string') return a;
         try { return JSON.stringify(a); } catch { return String(a); }
-      }).join(' ').slice(0, 4000),
+      }).join(' ').slice(0, maxChars),
     };
     logs.push(entry);
-    if (logs.length > config.logLimit) logs.splice(0, logs.length - config.logLimit);
+    const limit = Math.max(20, Number(config.logLimit) || 120);
+    if (logs.length > limit) logs.splice(0, logs.length - limit);
     return entry;
   }
 
@@ -241,7 +245,24 @@
       results.push(r);
       try { await postResult(r); } catch (e) { r.postError = e && e.message ? e.message : String(e); }
     }
-    commandState.lastResult = { at: new Date().toISOString(), count: commands.length, results };
+    // guarda vers?o leve (sem dataUrl/base64) para n?o vazar RAM
+    const lightResults = results.map((r) => {
+      if (!r || typeof r !== 'object') return r;
+      const copy = { ...r };
+      if (copy.screenshot && copy.screenshot.dataUrl) {
+        copy.screenshot = { ...copy.screenshot, dataUrl: undefined, omitted: true };
+      }
+      if (copy.ai && copy.ai.raw && typeof copy.ai.raw === 'object') {
+        // evita reter payload bruto grande
+        copy.ai = { ...copy.ai, raw: undefined };
+      }
+      return copy;
+    });
+    commandState.lastResult = { at: new Date().toISOString(), count: commands.length, results: lightResults };
+    // limita reten??o
+    if (commandState.lastResult.results.length > 20) {
+      commandState.lastResult.results = commandState.lastResult.results.slice(-20);
+    }
     return commandState.lastResult;
   }
 
@@ -301,7 +322,7 @@
     byId('xbox-ai-bridge-shot').onclick = async () => {
       try {
         const shot = await captureScreenshot();
-        window.__EXTENSIOON_LAST_SCREENSHOT__ = shot;
+        window.__EXTENSIOON_LAST_SCREENSHOT__ = config.keepLastScreenshot ? shot : { ...shot, dataUrl: undefined, omitted: true };
         (ctx.state.logger?.info || ctx.log)('screenshot capturado', { width: shot.width, height: shot.height, source: shot.source });
         refreshPanel();
       } catch (e) { (ctx.state.logger?.error || ctx.error)('screenshot falhou:', e.message || e); refreshPanel(e.message || String(e)); }
@@ -343,8 +364,17 @@
   // Boot
   hookConsole();
   ensurePanel();
-  window.addEventListener('keydown', onKeydown, false);
+  if (!window.__EXTENSIOON_XBOX_AI_BRIDGE_KEYBOUND__) {
+    window.__EXTENSIOON_XBOX_AI_BRIDGE_KEYBOUND__ = true;
+    window.addEventListener('keydown', onKeydown, false);
+  }
   if (config.commandsPollMs > 0 && config.commandsUrl) startPolling();
+
+  function dispose() {
+    stopPolling();
+    try { window.removeEventListener('keydown', onKeydown, false); } catch {}
+    try { window.__EXTENSIOON_XBOX_AI_BRIDGE_KEYBOUND__ = false; } catch {}
+  }
 
   const api = {
     name: 'xbox-ai-bridge',
@@ -357,9 +387,15 @@
     pollCommandsOnce,
     startPolling,
     stopPolling,
+    dispose,
     getConfig: () => ({ ...config, apiKey: config.apiKey ? '***set***' : '' }),
     setConfig: (patch = {}) => {
       Object.assign(config, patch || {});
+      // limites de seguran?a (RAM)
+      config.logLimit = Math.max(20, Math.min(500, Number(config.logLimit) || 120));
+      config.maxLogChars = Math.max(200, Math.min(8000, Number(config.maxLogChars) || 1200));
+      config.screenshotScale = Math.max(0.1, Math.min(1, Number(config.screenshotScale) || 0.65));
+      config.screenshotQuality = Math.max(0.1, Math.min(1, Number(config.screenshotQuality) || 0.68));
       saveConfig(config);
       if (config.commandsPollMs > 0 && config.commandsUrl) startPolling(); else stopPolling();
       refreshPanel();

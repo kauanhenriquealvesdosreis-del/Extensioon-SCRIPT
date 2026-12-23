@@ -160,19 +160,42 @@
 
   function observe() {
     if (!cfg.observeMutations || state.observer || !document.documentElement) return;
+    let pending = new Set();
+    let timer = 0;
+    const MAX_PER_FLUSH = 300;
+
+    const flush = () => {
+      timer = 0;
+      if (!cfg.enabled) { pending.clear(); return; }
+      const batch = Array.from(pending);
+      pending.clear();
+      let n = 0;
+      for (const node of batch) {
+        if (!node || (node.isConnected === false) || !isEligibleElement(node)) continue;
+        if (node.tagName) {
+          const tag = node.tagName.toLowerCase();
+          if (tag === 'img') enhanceImage(node);
+          else if (tag === 'a') enhanceLink(node);
+          else if (tag === 'video' || tag === 'audio' || tag === 'iframe') enhanceMedia(node);
+        }
+        if (node.querySelectorAll) scan(node);
+        n++;
+        if (n >= MAX_PER_FLUSH) { pending.clear(); break; }
+      }
+    };
+
+    const schedule = (node) => {
+      if (!node) return;
+      pending.add(node);
+      if (timer) return;
+      timer = setTimeout(flush, 200);
+    };
+
     state.observer = new MutationObserver((mutations) => {
       if (!cfg.enabled) return;
       for (const m of mutations) {
         for (const node of (m.addedNodes || [])) {
-          if (!isEligibleElement(node)) continue;
-          // aplica no próprio nó e descendentes
-          if (node.tagName) {
-            const tag = node.tagName.toLowerCase();
-            if (tag === 'img') enhanceImage(node);
-            if (tag === 'a') enhanceLink(node);
-            if (tag === 'video' || tag === 'audio' || tag === 'iframe') enhanceMedia(node);
-          }
-          if (node.querySelectorAll) scan(node);
+          if (isEligibleElement(node)) schedule(node);
         }
       }
     });

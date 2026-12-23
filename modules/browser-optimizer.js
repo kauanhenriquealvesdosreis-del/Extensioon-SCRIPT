@@ -237,18 +237,42 @@
 
   function observe() {
     if (state.observer || !document.documentElement) return;
+    let pending = new Set();
+    let timer = 0;
+    const MAX_PER_FLUSH = 300;
+
+    const flush = () => {
+      timer = 0;
+      if (!cfg.enabled) { pending.clear(); return; }
+      const batch = Array.from(pending);
+      pending.clear();
+      let n = 0;
+      for (const node of batch) {
+        if (!node || (node.isConnected === false) || isSkippable(node)) continue;
+        if (node.tagName) {
+          const tag = node.tagName.toLowerCase();
+          if (tag === 'img') optimizeImage(node);
+          else if (tag === 'a') optimizeLink(node);
+          else if (tag === 'video' || tag === 'audio' || tag === 'iframe') optimizeMedia(node);
+        }
+        if (node.querySelectorAll) scan(node);
+        n++;
+        if (n >= MAX_PER_FLUSH) { pending.clear(); break; }
+      }
+    };
+
+    const schedule = (node) => {
+      if (!node) return;
+      pending.add(node);
+      if (timer) return;
+      timer = setTimeout(flush, 200);
+    };
+
     state.observer = new MutationObserver((mutations) => {
       if (!cfg.enabled) return;
       for (const m of mutations) {
         for (const node of (m.addedNodes || [])) {
-          if (isSkippable(node)) continue;
-          if (node.tagName) {
-            const tag = node.tagName.toLowerCase();
-            if (tag === 'img') optimizeImage(node);
-            if (tag === 'a') optimizeLink(node);
-            if (tag === 'video' || tag === 'audio' || tag === 'iframe') optimizeMedia(node);
-          }
-          if (node.querySelectorAll) scan(node);
+          if (!isSkippable(node)) schedule(node);
         }
       }
     });
@@ -366,7 +390,7 @@
     (ctx.state.logger && ctx.state.logger.info || ctx.log)('browser-optimizer pronto.', { profile: PROFILE(), enabled: cfg.enabled, ultra: cfg.ultra });
   }
 
-  // registra no runtime (aprimoramento por site / genérico)
+  // registra no runtime (aprimoramento por site / gen?rico)
   ctx.register('browser-optimizer', api);
   window.__EXTENSIOON_BROWSER_OPTIMIZER__ = api;
 
@@ -381,12 +405,13 @@
         return { count: r.scanned || 0 };
       },
     });
-  }
-
-  // fallback leve se runtime ausente
-  start();
-  if (!runtime) {
-    // já iniciamos observer próprio
+    // runtime j? observa; evita observer duplicado (economia de RAM/CPU)
+    if (cfg.enabled) { ensureStyle(); addResourceHints(); scan(document); }
+    state.started = true;
+    log('integrado ao site-runtime (sem observer duplicado)');
+  } else {
+    // fallback: sem runtime, observa por conta pr?pria
+    start();
     log('rodando sem site-runtime (fallback ok)');
   }
 })();

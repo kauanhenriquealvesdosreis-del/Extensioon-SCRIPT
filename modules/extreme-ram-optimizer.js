@@ -19,7 +19,8 @@
     enabled: true,
     pauseTimersWhenHidden: true,
     freezeAnimationsWhenHidden: true,
-    suspendOffscreenMedia: true,
+    suspendOffscreenMedia: false, // v?deo n?o ? pausado/suspenso (pedido do usu?rio)
+    pauseAudioWhenHidden: true,    // apenas ?udio
     aggressive: false,
   };
 
@@ -56,7 +57,8 @@
   // Timers próprios: chave -> { timerId, fn, ms, type, resume, paused }
   const timers = new Map();
   // Mídia pausada por nós: elemento -> true (só retomamos o que pausamos).
-  const pausedMedia = new Map();
+  const pausedMedia = new WeakMap();
+  const pausedMediaSet = new Set(); // iter?vel para retomar
 
   function pushErr(where, e) {
     state.errors.push({ at: new Date().toISOString(), where, message: e && e.message ? e.message : String(e) });
@@ -117,11 +119,15 @@
   function shouldSuspend(el, reason) {
     try {
       if (!el || el.paused) return false;
-      const hiddenTab = document.visibilityState === 'hidden' || document.hidden === true;
-      const offscreen = reason === 'offscreen';
-      if (!hiddenTab && !offscreen) return false;
-      if (isAudible(el) && !cfg.aggressive) return false;
-      return true;
+      const tag = (el.tagName || '').toLowerCase();
+      // REGRA: v?deo nunca ? pausado/suspenso.
+      if (tag === 'video') return false;
+      if (tag === 'audio') {
+        if (!cfg.pauseAudioWhenHidden) return false;
+        const hiddenTab = document.visibilityState === 'hidden' || document.hidden === true;
+        return hiddenTab || reason === 'hidden';
+      }
+      return false;
     } catch { return false; }
   }
 
@@ -130,17 +136,24 @@
       if (!el || el.paused || pausedMedia.has(el)) return 0;
       if (!shouldSuspend(el, reason)) return 0;
       el.pause();
-      pausedMedia.set(el, true);
+      pausedMedia.set(el, true); try{ pausedMediaSet.add(el); }catch{}
       state.stats.mediaPaused++;
       return 1;
     } catch (e) { pushErr('pauseMedia:' + reason, e); return 0; }
   }
 
+  function prunePausedMediaSet() {
+    for (const el of Array.from(pausedMediaSet)) {
+      try { if (!el || !el.isConnected) { pausedMediaSet.delete(el); pausedMedia.delete(el); } } catch { try { pausedMediaSet.delete(el); } catch {} }
+    }
+  }
+
   function resumePausedMedia() {
     let n = 0;
-    for (const el of Array.from(pausedMedia.keys())) {
+    prunePausedMediaSet();
+    for (const el of Array.from(pausedMediaSet)) {
       try {
-        pausedMedia.delete(el);
+        pausedMedia.delete(el); try{ pausedMediaSet.delete(el); }catch{}
         if (!el.paused) continue;
         const p = el.play && el.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -153,7 +166,10 @@
   function pauseHiddenMedia() {
     let n = 0;
     try {
-      document.querySelectorAll('video').forEach((v) => { n += pauseMediaEl(v, 'hidden'); });
+      // REGRA: v?deo N?O ? pausado. Apenas ?udio pode ser pausado.
+      if (cfg.pauseAudioWhenHidden) {
+        document.querySelectorAll('audio').forEach((a) => { n += pauseMediaEl(a, 'hidden'); });
+      }
     } catch (e) { pushErr('pauseHiddenMedia', e); }
     return n;
   }
@@ -233,7 +249,8 @@
   // ----------------------------- mídia fora da tela -----------------------------
   function startObserver() {
     try {
-      if (state.observer || typeof IntersectionObserver !== 'function') return;
+      if (typeof IntersectionObserver !== 'function') return;
+      if (!state.observer) {
       state.observer = new IntersectionObserver((entries) => {
         if (!cfg.enabled || !cfg.suspendOffscreenMedia) return;
         for (const entry of entries || []) {
@@ -244,12 +261,14 @@
             if (notVisible) pauseMediaEl(el, 'offscreen');
             else if (pausedMedia.has(el)) {
               // só retoma o que suspendemos por estar fora da tela nesta sessão
-              pausedMedia.delete(el);
+              pausedMedia.delete(el); try{ pausedMediaSet.delete(el); }catch{}
               if (el.paused) { const p = el.play && el.play(); if (p && p.catch) p.catch(() => {}); state.stats.mediaResumed++; }
             }
           } catch (e) { pushErr('observer', e); }
         }
       }, { threshold: 0 });
+      }
+      // observa v?deos existentes (idempotente; observar de novo ? seguro)
       document.querySelectorAll('video').forEach((v) => { try { state.observer.observe(v); } catch {} });
     } catch (e) { pushErr('startObserver', e); }
   }
@@ -268,7 +287,7 @@
         if (cfg.freezeAnimationsWhenHidden) freeze();
         if (cfg.suspendOffscreenMedia) pauseHiddenMedia();
         if (cfg.pauseTimersWhenHidden) pauseRegisteredTimers();
-        log('aba oculta: congelado/pausado', { timers: timers.size, mediaPaused: pausedMedia.size });
+        log('aba oculta: congelado/pausado', { timers: timers.size, mediaPaused: pausedMediaSet.size });
       } else {
         unfreeze();
         resumePausedMedia();
@@ -294,7 +313,7 @@
       elements: 0, truncated: false,
       img: 0, video: 0, iframe: 0, canvas: 0, heavyNodes: 0,
       withBackdropFilter: 0, withAnimation: 0,
-      playingMedia: 0, audibleMedia: 0, pausedByModule: pausedMedia.size,
+      playingMedia: 0, audibleMedia: 0, pausedByModule: (prunePausedMediaSet(), pausedMediaSet.size),
       registeredTimers: timers.size,
     };
     try {
@@ -326,6 +345,7 @@
       }
       state.stats.scans++;
       state.lastScan = report;
+      if (cfg.enabled && cfg.suspendOffscreenMedia) startObserver();
       log('scan', report);
     } catch (e) { pushErr('scan', e); }
     return report;
@@ -380,7 +400,7 @@
       config: { ...cfg },
       registeredTimers: timers.size,
       pausedTimers: Array.from(timers.values()).filter((t) => t && t.paused).length,
-      pausedMedia: pausedMedia.size,
+      pausedMedia: pausedMediaSet.size,
       observing: !!state.observer,
       stats: { ...state.stats },
       lastScan: state.lastScan,

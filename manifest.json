@@ -1,106 +1,118 @@
-﻿{
-    "name":  "Extensioon-SCRIPT",
-    "version":  "1.7.0",
-    "description":  "Registro de mÃ³dulos carregados pelo loader Tampermonkey (per-site + runtime).",
-    "modules":  [
-                    {
-                        "id":  "logger",
-                        "file":  "modules/utils/logger.js",
-                        "enabled":  true,
-                        "description":  "UtilitÃ¡rio de log compartilhado (base para outros mÃ³dulos)."
-                    },
-                    {
-                        "id":  "site-runtime",
-                        "file":  "modules/site-runtime.js",
-                        "enabled":  true,
-                        "description":  "Runtime avanÃ§ado por site: otimiza/aprimora conteÃºdo (imagens, links, mÃ­dia, texto) com observers e API para enhancers por site."
-                    },
-                    {
-                        "id":  "browser-optimizer",
-                        "file":  "modules/browser-optimizer.js",
-                        "enabled":  true,
-                        "description":  "OtimizaÃ§Ãµes brutas de navegador/DOM: content-visibility, contain, lazy mÃ­dia, hardening de links, hints de recursos, compactaÃ§Ã£o e comandos predefinidos."
-                    },
-                    {
-                        "id":  "audio-enhancer",
-                        "file":  "modules/audio-enhancer.js",
-                        "enabled":  true,
-                        "description":  "Aprimoramento de Ã¡udio (Web Audio API): compressor, EQ, ganho e presets (clarity/voice/bass/boost/night) para video/audio."
-                    },
-                    {
-                        "id":  "notify",
-                        "file":  "modules/example-notify.js",
-                        "enabled":  true,
-                        "description":  "Exemplo: mostra no console quando a pÃ¡gina carrega."
-                    },
-                    {
-                        "id":  "style",
-                        "file":  "modules/example-style.js",
-                        "enabled":  false,
-                        "description":  "Exemplo: aplica um destaque visual leve (desativado por padrÃ£o)."
-                    },
-                    {
-                        "id":  "hotkey",
-                        "file":  "modules/example-hotkey.js",
-                        "enabled":  true,
-                        "description":  "Exemplo: atalho Alt+Shift+S para mostrar status dos mÃ³dulos."
-                    },
-                    {
-                        "id":  "better-xcloud",
-                        "file":  "referenced/xbox/better-xcloud.user.js",
-                        "enabled":  true,
-                        "match":  [
-                                      "^https://www\\.xbox\\.com/.*/play",
-                                      "^https://www\\.xbox\\.com/.*/auth/msa",
-                                      "^https://play\\.xbox\\.com/"
-                                  ],
-                        "description":  "Better xCloud v6.7.13 (vendorizado) - melhorias completas para xCloud: stream, UI, controles, MKb, stats, etc."
-                    },
-                    {
-                        "id":  "google-enhance",
-                        "file":  "modules/sites/google/google-enhance.js",
-                        "enabled":  true,
-                        "match":  [
-                                      "^https://(www\\\\.)?google\\\\.[a-z.]+/",
-                                      "^https://(www\\\\.)?google\\\\.com/"
-                                  ],
-                        "description":  "Enhancer por site (Google): melhora leitura/mÃ­dia/links do conteÃºdo renderizado."
-                    },
-                    {
-                        "id":  "xcloud-fixes",
-                        "file":  "referenced/xbox/xcloud-fixes.js",
-                        "enabled":  true,
-                        "match":  [
-                                      "^https://play\\.xbox\\.com/",
-                                      "^https://www\\.xbox\\.com/play"
-                                  ],
-                        "description":  "CorreÃ§Ãµes/diagnÃ³stico conservadores para xCloud (erros, stream status, beforeunload opcional)."
-                    },
-                    {
-                        "id":  "xcloud-pointerlock-fix",
-                        "file":  "referenced/xbox/xcloud-pointerlock-fix.js",
-                        "enabled":  true,
-                        "match":  [
-                                      "^https://play\\.xbox\\.com/",
-                                      "^https://www\\.xbox\\.com/play"
-                                  ],
-                        "description":  "MitigaÃ§Ã£o para bug de trava/captura de mouse (pointer lock) no xCloud: rate-limit, kill-switch Alt+Shift+L."
-                    },
-                    {
-                        "id":  "xbox-ai-bridge",
-                        "file":  "referenced/xbox/xbox-ai-bridge.js",
-                        "enabled":  true,
-                        "match":  [
-                                      "^https://(www\\.)?xbox\\.com/",
-                                      "^https://play\\.xbox\\.com/"
-                                  ],
-                        "description":  "Ponte Xbox/xCloud: captura logs, screenshot e integraÃ§Ã£o com API de IA/comandos."
-                    },
-                    {
-                        "id":  "browser-ram-optimizer",
-                        "file":  "modules/browser-ram-optimizer.js",
-                        "enabled":  true,
-                        "description":  "Otimização de RAM no navegador: pausa mídia offscreen, lazy/async em imagens, hints de economia em abas ocultas e API window.__VESSIE_BROWSER_RAM_OPT__."
-                    }
-                ]
+{
+  "name": "Extensioon-SCRIPT",
+  "version": "1.9.0",
+  "description": "Registro de m?dulos carregados pelo loader Tampermonkey (per-site + runtime + otimiza??o brutal de RAM/viewport + perf-engine).",
+  "modules": [
+    {
+      "id": "logger",
+      "file": "modules/utils/logger.js",
+      "enabled": true,
+      "description": "UtilitÃ¡rio de log compartilhado (base para outros mÃ³dulos)."
+    },
+    {
+      "id": "site-runtime",
+      "file": "modules/site-runtime.js",
+      "enabled": true,
+      "description": "Runtime por site: otimiza/aprimora conte?do (imagens, links, m?dia, texto) com observer throttled e API para enhancers por site."
+    },
+    {
+      "id": "perf-engine",
+      "file": "modules/perf-engine.js",
+      "enabled": true,
+      "description": "Framework/engine de performance em tempo real: scheduler idle/frame-budget, detec??o de press?o (heap/DOM/long tasks), orquestra m?dulos e aplica modo normal/high/critical."
+    },
+    {
+      "id": "browser-optimizer",
+      "file": "modules/browser-optimizer.js",
+      "enabled": true,
+      "description": "Otimiza??es de navegador/DOM: content-visibility, contain, lazy m?dia, hardening de links, hints de recursos, compacta??o. Observer com throttle (sem duplicar com site-runtime)."
+    },
+    {
+      "id": "audio-enhancer",
+      "file": "modules/audio-enhancer.js",
+      "enabled": true,
+      "description": "Aprimoramento de Ã¡udio (Web Audio API): compressor, EQ, ganho e presets (clarity/voice/bass/boost/night) para video/audio."
+    },
+    {
+      "id": "notify",
+      "file": "modules/example-notify.js",
+      "enabled": true,
+      "description": "Exemplo: mostra no console quando a pÃ¡gina carrega."
+    },
+    {
+      "id": "style",
+      "file": "modules/example-style.js",
+      "enabled": false,
+      "description": "Exemplo: aplica um destaque visual leve (desativado por padrÃ£o)."
+    },
+    {
+      "id": "hotkey",
+      "file": "modules/example-hotkey.js",
+      "enabled": true,
+      "description": "Exemplo: atalho Alt+Shift+S para mostrar status dos mÃ³dulos."
+    },
+    {
+      "id": "better-xcloud",
+      "file": "referenced/xbox/better-xcloud.user.js",
+      "enabled": true,
+      "match": [
+        "^https://www\\.xbox\\.com/.*/play",
+        "^https://www\\.xbox\\.com/.*/auth/msa",
+        "^https://play\\.xbox\\.com/"
+      ],
+      "description": "Better xCloud v6.7.13 (vendorizado) - melhorias completas para xCloud: stream, UI, controles, MKb, stats, etc."
+    },
+    {
+      "id": "google-enhance",
+      "file": "modules/sites/google/google-enhance.js",
+      "enabled": true,
+      "match": [
+        "^https://(www\\\\.)?google\\\\.[a-z.]+/",
+        "^https://(www\\\\.)?google\\\\.com/"
+      ],
+      "description": "Enhancer por site (Google): melhora leitura/mÃ­dia/links do conteÃºdo renderizado."
+    },
+    {
+      "id": "xcloud-fixes",
+      "file": "referenced/xbox/xcloud-fixes.js",
+      "enabled": true,
+      "match": [
+        "^https://play\\.xbox\\.com/",
+        "^https://www\\.xbox\\.com/play"
+      ],
+      "description": "CorreÃ§Ãµes/diagnÃ³stico conservadores para xCloud (erros, stream status, beforeunload opcional)."
+    },
+    {
+      "id": "xcloud-pointerlock-fix",
+      "file": "referenced/xbox/xcloud-pointerlock-fix.js",
+      "enabled": true,
+      "match": [
+        "^https://play\\.xbox\\.com/",
+        "^https://www\\.xbox\\.com/play"
+      ],
+      "description": "MitigaÃ§Ã£o para bug de trava/captura de mouse (pointer lock) no xCloud: rate-limit, kill-switch Alt+Shift+L."
+    },
+    {
+      "id": "xbox-ai-bridge",
+      "file": "referenced/xbox/xbox-ai-bridge.js",
+      "enabled": true,
+      "match": [
+        "^https://(www\\.)?xbox\\.com/",
+        "^https://play\\.xbox\\.com/"
+      ],
+      "description": "Ponte Xbox/xCloud: captura logs (capado), screenshot e integra??o com API de IA/comandos via HTTP (ctx.http)."
+    },
+    {
+      "id": "browser-ram-optimizer",
+      "file": "modules/browser-ram-optimizer.js",
+      "enabled": true,
+      "description": "Otimiza??o BRUTA de RAM: descarrega img/iframe fora do viewport (guarda src e restaura ao entrar). V?deo N?O ? pausado; apenas ?udio pode ser pausado. Observer ?nico com throttle. API window.__VESSIE_BROWSER_RAM_OPT__."
+    },
+    {
+      "id": "extreme-ram-optimizer",
+      "file": "modules/extreme-ram-optimizer.js",
+      "enabled": true,
+      "description": "RAM extrema: congela anima??es e pausa APENAS ?udio/timers registrados quando a aba fica oculta. V?deo n?o ? pausado. Complementa browser-ram-optimizer."
+    }
+  ]
 }
