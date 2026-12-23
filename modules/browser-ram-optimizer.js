@@ -62,6 +62,22 @@
     return rect.bottom >= -margin && rect.top <= vh + margin && rect.right >= -margin && rect.left <= vw + margin;
   }
 
+  function isXcloudStreamEl(el) {
+    try {
+      if (!el || el.nodeType !== 1) return false;
+      const tag = (el.tagName || '').toLowerCase();
+      if (tag === 'video' || tag === 'canvas') {
+        const host = location.hostname || '';
+        if (/xbox\.com$|play\.xbox\.com$/.test(host)) {
+          if (el.closest && (el.closest('#game-stream') || el.closest('[data-testid*="stream"]') || el.closest('.StreamPage') || el.closest('.GameStream'))) return true;
+          if (tag === 'video' && (el.autoplay || el.srcObject)) return true;
+          if (tag === 'canvas' && (el.width >= 640 || el.height >= 360)) return true;
+        }
+      }
+    } catch {}
+    return false;
+  }
+
   function isKeep(el) {
     try {
       if (!el || el.nodeType !== 1) return true;
@@ -69,6 +85,7 @@
       if (el.closest?.('[data-ext-keep="1"]')) return true;
       const tag = (el.tagName || '').toLowerCase();
       if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'link' || tag === 'meta') return true;
+      if (isXcloudStreamEl(el)) return true;
       return false;
     } catch { return true; }
   }
@@ -160,9 +177,14 @@
         const w = img.naturalWidth || img.width || parseInt(img.getAttribute('width') || '0', 10) || 0;
         const h = img.naturalHeight || img.height || parseInt(img.getAttribute('height') || '0', 10) || 0;
         if (w > 0 && h > 0 && w <= cfg.minImageSize && h <= cfg.minImageSize) { stats.skipped++; return false; }
-        remember(img, { kind: 'img', src, srcset, fetchPriority: img.getAttribute('fetchpriority') });
+        const picture = img.closest ? img.closest('picture') : null;
+        const picSources = picture ? stashSources(picture) : [];
+        remember(img, { kind: 'img', src, srcset, fetchPriority: img.getAttribute('fetchpriority'), picture, picSources });
         img.setAttribute('data-ext-orig-src', src);
         if (srcset) img.setAttribute('data-ext-orig-srcset', srcset);
+        for (const item of picSources) {
+          try { if (item.srcset) item.el.removeAttribute('srcset'); if (item.src) item.el.removeAttribute('src'); } catch {}
+        }
         img.setAttribute('srcset', '');
         img.setAttribute('src', TRANSPARENT_1PX);
         img.loading = 'lazy';
@@ -181,6 +203,11 @@
         const src = st?.src || img.getAttribute('data-ext-orig-src') || '';
         const srcset = st?.srcset || img.getAttribute('data-ext-orig-srcset') || '';
         if (!src && !srcset) return false;
+        if (st && Array.isArray(st.picSources)) {
+          for (const item of st.picSources) {
+            try { if (item.srcset && !item.el.getAttribute('srcset')) item.el.setAttribute('srcset', item.srcset); if (item.src && !item.el.getAttribute('src')) item.el.setAttribute('src', item.src); } catch {}
+          }
+        }
         if (srcset) img.setAttribute('srcset', srcset); else img.removeAttribute('srcset');
         if (src) img.setAttribute('src', src);
         img.fetchPriority = 'auto';

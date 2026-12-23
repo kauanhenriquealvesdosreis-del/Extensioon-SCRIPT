@@ -188,7 +188,7 @@
   // -------------------------
   const APP = {
     name: 'Extensioon-SCRIPT',
-    version: '1.9.0',
+    version: '2.0.0',
     root,
     manifest: null,
     results: [],
@@ -358,7 +358,9 @@
       base.push({ id: 'xcloud-diag', label: 'Diag xCloud', onClick: showXcloudDiag });
       base.push({ id: 'better-xcloud', label: 'Better xCloud', onClick: showBetterXcloudInfo });
     } else if (p.id === 'youtube') {
-      base.splice(2, 0, { id: 'video', label: 'Info vídeo', onClick: showVideoInfo });
+      base.splice(2, 0, { id: 'video', label: 'Info v?deo', onClick: showVideoInfo });
+      base.push({ id: 'yt-opt', label: 'Otimizar YouTube', onClick: runYouTubeOptimize });
+      base.push({ id: 'yt-lite', label: 'YouTube Lite ON/OFF', onClick: toggleYouTubeLite });
     } else if (p.id === 'google') {
       base.splice(2, 0, { id: 'google-optimize', label: 'Otimizar página', onClick: runGoogleOptimize });
     } else {
@@ -537,6 +539,29 @@
     renderMenuStatus('RAM sweep executado.\n' + JSON.stringify(r, null, 2));
   }
 
+
+  function runYouTubeOptimize() {
+    const rt = window.__EXTENSIOON_SITE_RUNTIME__;
+    const y = window.__EXTENSIOON_YOUTUBE_ENHANCE__;
+    const ram = window.__VESSIE_BROWSER_RAM_OPT__;
+    if (rt && rt.scan) rt.scan(document);
+    if (y && y.run) y.run(document);
+    if (ram && ram.runNow) ram.runNow();
+    renderMenuStatus('Otimiza??o YouTube executada.\n' + JSON.stringify({
+      runtime: rt && rt.getStatus ? rt.getStatus().enhanced : null,
+      youtube: y && y.getStatus ? y.getStatus() : null,
+      ram: ram && ram.getStatus ? ram.getStatus().stats : null,
+    }, null, 2));
+  }
+
+  function toggleYouTubeLite() {
+    const y = window.__EXTENSIOON_YOUTUBE_ENHANCE__;
+    if (!y) return renderMenuStatus('youtube-enhance n?o carregado.');
+    const cfg = y.getConfig ? y.getConfig() : {};
+    const next = !cfg.liteMode;
+    if (y.setConfig) y.setConfig({ liteMode: next, enabled: true });
+    renderMenuStatus('YouTube Lite: ' + (next ? 'ON' : 'OFF') + '\n' + JSON.stringify(y.getStatus ? y.getStatus() : {}, null, 2));
+  }
   function runGoogleOptimize() {
     const rt = window.__EXTENSIOON_SITE_RUNTIME__;
     const g = window.__EXTENSIOON_GOOGLE_ENHANCE__;
@@ -565,6 +590,8 @@
     const ramStatus = ram && ram.getStatus ? ram.getStatus() : null;
     const perf = window.__VESSIE_PERF_ENGINE__;
     const perfStatus = perf && perf.getStatus ? perf.getStatus() : null;
+    const yt = window.__EXTENSIOON_YOUTUBE_ENHANCE__;
+    const ytStatus = yt && yt.getStatus ? yt.getStatus() : null;
     return {
       version: APP.version,
       profile: APP.profile && APP.profile.id,
@@ -579,6 +606,7 @@
       audio: auStatus ? { enabled: auStatus.enabled, preset: auStatus.preset, attached: auStatus.attached, ctx: auStatus.contextState } : null,
       ram: ramStatus ? { enabled: ramStatus.enabled, unloaded: ramStatus.stats?.unloadedInDom ?? 0, observed: ramStatus.stats?.observed ?? 0 } : null,
       perf: perfStatus ? { enabled: perfStatus.enabled, pressure: perfStatus.pressure, queue: perfStatus.queue, dom: perfStatus.metrics?.domNodes } : null,
+      youtube: ytStatus ? { enabled: ytStatus.enabled, lite: ytStatus.config?.liteMode } : null,
     };
   }
 
@@ -602,6 +630,7 @@
     if (s.audio) lines.push(`audio: ${s.audio.enabled ? 'on' : 'off'} preset=${s.audio.preset} attached=${s.audio.attached} ctx=${s.audio.ctx}`);
     if (s.ram) lines.push(`ram: ${s.ram.enabled ? 'on' : 'off'} descarregados=${s.ram.unloaded} observados=${s.ram.observed}`);
     if (s.perf) lines.push(`perf: ${s.perf.enabled ? 'on' : 'off'} press?o=${s.perf.pressure} dom=${s.perf.dom ?? '?'} fila=${s.perf.queue}`);
+    if (s.youtube && (s.profile === 'youtube')) lines.push(`youtube: ${s.youtube.enabled ? 'on' : 'off'} lite=${s.youtube.lite ? 'on' : 'off'}`);
     if (extra) lines.push('', String(extra));
     el.textContent = lines.join('\n');
   }

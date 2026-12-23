@@ -1,7 +1,7 @@
 {
   "name": "Extensioon-SCRIPT",
-  "version": "1.9.0",
-  "description": "Registro de m?dulos carregados pelo loader Tampermonkey (per-site + runtime + otimiza??o brutal de RAM/viewport + perf-engine).",
+  "version": "2.0.0",
+  "description": "Registro de m?dulos carregados pelo loader Tampermonkey (per-site + runtime + otimiza??o brutal de RAM/viewport + perf-engine + xCloud/YouTube).",
   "modules": [
     {
       "id": "logger",
@@ -80,7 +80,7 @@
         "^https://play\\.xbox\\.com/",
         "^https://www\\.xbox\\.com/play"
       ],
-      "description": "CorreÃ§Ãµes/diagnÃ³stico conservadores para xCloud (erros, stream status, beforeunload opcional)."
+      "description": "Corre??es/diagn?stico conservadores para xCloud (erros capados, stream status, CSS perf leve, beforeunload opcional)."
     },
     {
       "id": "xcloud-pointerlock-fix",
@@ -90,7 +90,7 @@
         "^https://play\\.xbox\\.com/",
         "^https://www\\.xbox\\.com/play"
       ],
-      "description": "MitigaÃ§Ã£o para bug de trava/captura de mouse (pointer lock) no xCloud: rate-limit, kill-switch Alt+Shift+L."
+      "description": "Mitiga??o para trava/captura de mouse (pointer lock) no xCloud: rate-limit, kill-switch Alt+Shift+L, idempotente."
     },
     {
       "id": "xbox-ai-bridge",
@@ -113,6 +113,15 @@
       "file": "modules/extreme-ram-optimizer.js",
       "enabled": true,
       "description": "RAM extrema: congela anima??es e pausa APENAS ?udio/timers registrados quando a aba fica oculta. V?deo n?o ? pausado. Complementa browser-ram-optimizer."
+    },
+    {
+      "id": "youtube-enhance",
+      "file": "modules/sites/youtube/youtube-enhance.js",
+      "enabled": true,
+      "match": [
+        "^https://(www\\.)?youtube\\.com/"
+      ],
+      "description": "Enhancer YouTube: content-visibility em feed/coment?rios, lazy thumbs/iframes, reduz FX, tame de previews (n?o pausa v?deo principal)."
     }
   ]
 }

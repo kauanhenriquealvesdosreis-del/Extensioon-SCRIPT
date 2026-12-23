@@ -143,6 +143,7 @@
 
   function scan(root) {
     if (!cfg.enabled) return;
+    if (document.hidden) { state.__pendingScan = true; return; }
     const scope = (root && root.querySelectorAll) ? root : document;
     try { enhanceTextContainer(scope === document ? document : scope); } catch {}
 
@@ -207,6 +208,10 @@
     state.started = true;
     scan(document);
     observe();
+    document.addEventListener('visibilitychange', () => {
+      if (!cfg.enabled) return;
+      if (!document.hidden && state.__pendingScan) { state.__pendingScan = false; scan(document); }
+    }, { passive: true });
     (ctx.state.logger?.info || ctx.log)('site-runtime pronto.', { profile: APP_PROFILE_ID(), enabled: cfg.enabled });
   }
 

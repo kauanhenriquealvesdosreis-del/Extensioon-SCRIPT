@@ -12,6 +12,7 @@
  * - API para diagnóstico/configuração
  */
 (() => {
+  if (window.__EXTENSIOON_XCLOUD_POINTERLOCK_FIX__ && window.__EXTENSIOON_XCLOUD_POINTERLOCK_FIX__.__installed) return;
   const CFG_KEY = 'xcloudPointerLockFix';
   const defaults = {
     enabled: true,
@@ -70,7 +71,7 @@
       message: err && err.message ? err.message : String(err || ''),
     };
     state.errors.push(entry);
-    if (state.errors.length > 50) state.errors.splice(0, state.errors.length - 50);
+    if (state.errors.length > 30) state.errors.splice(0, state.errors.length - 30);
     state.lastErrorAt = now();
     (ctx.state.logger?.warn || ctx.log || console.warn)('xcloud-pointerlock-fix:', reason, entry.message);
   }
@@ -220,6 +221,7 @@
   installUi();
 
   const api = {
+    __installed: true,
     name: 'xcloud-pointerlock-fix',
     getStatus,
     setConfig,

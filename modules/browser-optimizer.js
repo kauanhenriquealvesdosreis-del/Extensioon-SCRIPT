@@ -220,6 +220,7 @@
 
   function scan(root) {
     if (!cfg.enabled) return { scanned: 0 };
+    if (document.hidden) { state.__pendingScan = true; return { scanned: 0, deferred: true }; }
     const scope = (root && root.querySelectorAll) ? root : document;
     let scanned = 0;
     try {
@@ -387,6 +388,10 @@
       scan(document);
       observe();
     }
+    document.addEventListener('visibilitychange', () => {
+      if (!cfg.enabled) return;
+      if (!document.hidden && state.__pendingScan) { state.__pendingScan = false; scan(document); }
+    }, { passive: true });
     (ctx.state.logger && ctx.state.logger.info || ctx.log)('browser-optimizer pronto.', { profile: PROFILE(), enabled: cfg.enabled, ultra: cfg.ultra });
   }
 

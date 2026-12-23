@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Extensioon-SCRIPT Loader
 // @namespace    https://github.com/kauanhenriquealvesdosreis-del/Extensioon-SCRIPT
-// @version      1.9.0
+// @version      2.0.0
 // @description  Loader leve: puxa e executa os módulos do repo GitHub.
 // @author       kauanhenriquealvesdosreis-del
 // @match        *://*/*

@@ -205,11 +205,16 @@
       observeLongTasks();
       applyPressureMode('normal');
       sampleMetrics();
-      state.intervalId = setInterval(() => {
-        // decai contador de long tasks para manter adaptação responsiva
+            state.intervalId = setInterval(() => {
+        if (document.hidden) return; // economia: n?o trabalhar com aba oculta
+        // decai contador de long tasks para manter adapta??o responsiva
         state.longTasks = Math.max(0, Math.floor(state.longTasks * 0.6));
         tick();
-      }, 4000);
+      }, 5000);
+      document.addEventListener('visibilitychange', () => {
+        if (!cfg.enabled) return;
+        if (!document.hidden) { state.longTasks = Math.max(0, Math.floor(state.longTasks * 0.3)); tick(); }
+      }, { passive: true });
       // tick inicial
       setTimeout(tick, 800);
       log('ativo', { auto: cfg.auto, budgetMs: cfg.frameBudgetMs });
