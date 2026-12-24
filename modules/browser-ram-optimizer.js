@@ -15,7 +15,7 @@
   const DEFAULTS = {
     enabled: true,
     viewportUnload: true,           // descarrega fora do viewport
-    restoreMarginPx: 600,           // margem para pré-carregar antes de entrar
+    restoreMarginPx: 800,           // margem para pré-carregar antes de entrar
     unloadMarginPx: 0,              // 0 = só quando saiu do viewport
     pauseOffscreenVideos: true,
     pauseOffscreenAudio: false,     // não pausar áudio por padrão (pode ser música)
@@ -23,8 +23,8 @@
     unloadImages: true,
     unloadVideos: true,
     minImageSize: 48,               // não mexer em ícones pequenos
-    throttleMs: 250,
-    maxMutationsPerFlush: 400,
+    throttleMs: 350,
+    maxMutationsPerFlush: 250,
     logActions: false,
   };
 
